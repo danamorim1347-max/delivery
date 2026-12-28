@@ -1,59 +1,113 @@
 import { db } from "./firebase-config.js";
-import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { doc, getDoc, collection, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const params = new URLSearchParams(window.location.search);
 const estId = params.get('est');
 const pedidoId = params.get('pedido');
+let loja = {};
+let pedidos = [];
+let abaAtual = 'disponiveis';
 
 function fmt(v) { return `R$ ${(v || 0).toFixed(2).replace('.', ',')}`; }
+function minhasEntregas() { try { return JSON.parse(localStorage.getItem(`md_minhas_${estId}`) || '[]'); } catch(e) { return []; } }
+function salvarMinhas(ids) { localStorage.setItem(`md_minhas_${estId}`, JSON.stringify(ids)); }
+function entreguesHoje() { try { return JSON.parse(localStorage.getItem(`md_entregues_${estId}`) || '[]'); } catch(e) { return []; } }
+
+window.aceitarEntrega = function(id) {
+    const ids = minhasEntregas();
+    if (!ids.includes(id)) { ids.push(id); salvarMinhas(ids); }
+    abaAtual = 'minhas'; render();
+};
+window.marcarEntregue = async function(id) {
+    try { await updateDoc(doc(db, `pedidos_${estId}`, id), { status: 'Entregue', entregue_em: Date.now() }); } catch(e) {}
+    const p = pedidos.find(x => x.id === id);
+    const lista = entreguesHoje();
+    lista.push({ id, taxa: p?.taxa_entrega || 0, quando: Date.now() });
+    localStorage.setItem(`md_entregues_${estId}`, JSON.stringify(lista));
+    salvarMinhas(minhasEntregas().filter(x => x !== id));
+    if (window.notificarApp) window.notificarApp('✅ Entrega concluída', `Você ganhou ${fmt(p?.taxa_entrega)} nessa entrega`);
+    render();
+};
+window.trocarAbaMotoboy = function(aba) { abaAtual = aba; render(); };
+
+function cardEntrega(p, minha) {
+    const mapa = p.lat_cliente && p.lng_cliente
+        ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat_cliente},${p.lng_cliente}`
+        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.endereco || '')}`;
+    const whatsCliente = (p.cliente_whatsapp || '').replace(/\D/g, '');
+    const itens = (p.itens || []).map(i => `${i.quantidade || 1}x ${i.nome}`).join(', ');
+    return `<div class="bg-white rounded-3xl p-5 shadow-sm space-y-3">
+        <div class="flex justify-between items-center">
+            <span class="font-extrabold text-gray-800">#${p.id.slice(-6)}</span>
+            <span class="text-xs px-3 py-1 rounded-full bg-red-100 text-red-700 font-bold">${p.status || 'Novo'}</span>
+        </div>
+        <div class="text-sm space-y-1">
+            <div>👤 <b>${p.cliente_nome || 'Cliente'}</b></div>
+            <div>📍 ${p.endereco || '-'} ${p.complemento ? '• ' + p.complemento : ''}</div>
+            <div class="text-gray-500 text-xs">${itens}</div>
+            <div>💳 ${p.pagamento || '-'} ${p.troco ? '• Troco para ' + fmt(p.troco) : ''}</div>
+        </div>
+        <div class="flex justify-between border-t pt-3 text-sm">
+            <span class="text-gray-500">Você ganha</span><b class="text-green-600">${fmt(p.taxa_entrega)}</b>
+        </div>
+        <div class="flex justify-between text-base font-extrabold">
+            <span>Cobrar do cliente</span><span class="text-red-600">${fmt(p.total)}</span>
+        </div>
+        ${minha ? `<div class="grid grid-cols-2 gap-2">
+            <a href="${mapa}" target="_blank" class="bg-blue-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">🧭 Rota</a>
+            ${whatsCliente ? `<a href="https://wa.me/55${whatsCliente}" target="_blank" class="bg-green-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">💬 Cliente</a>` : ''}
+            <a href="tel:${whatsCliente}" class="bg-gray-100 text-gray-800 text-center py-3 rounded-2xl font-bold active:scale-95 transition">📞 Ligar</a>
+            <button onclick="marcarEntregue('${p.id}')" class="bg-gray-900 text-white py-3 rounded-2xl font-bold active:scale-95 transition">✅ Entreguei</button>
+        </div>` : `<button onclick="aceitarEntrega('${p.id}')" class="w-full bg-red-600 text-white py-4 rounded-2xl font-extrabold shadow-lg active:scale-95 transition">🛵 Aceitar entrega</button>`}
+    </div>`;
+}
+
+function render() {
+    const container = document.getElementById('detalhes-entrega');
+    const minhas = minhasEntregas();
+    const hoje = new Date().toDateString();
+    const ganhos = entreguesHoje().filter(e => new Date(e.quando).toDateString() === hoje);
+    const totalGanhos = ganhos.reduce((s, e) => s + (e.taxa || 0), 0);
+    const disponiveis = pedidos.filter(p => ['Pronto', 'Preparando', 'Novo'].includes(p.status) && !minhas.includes(p.id));
+    const minhasPedidos = pedidos.filter(p => minhas.includes(p.id) && p.status !== 'Entregue');
+    const lista = abaAtual === 'minhas' ? minhasPedidos : disponiveis;
+    container.innerHTML = `
+    <div class="bg-gray-900 text-white rounded-3xl p-5 shadow-lg">
+        <div class="text-xs text-gray-400">Ganhos de hoje • ${ganhos.length} entrega(s)</div>
+        <div class="text-3xl font-extrabold text-green-400">${fmt(totalGanhos)}</div>
+        <div class="text-xs text-gray-400 mt-1">${loja.nome || 'Loja'} • ${disponiveis.length} disponível(is) • ${minhasPedidos.length} com você</div>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+        <button onclick="trocarAbaMotoboy('disponiveis')" class="py-3 rounded-2xl font-bold ${abaAtual === 'disponiveis' ? 'bg-red-600 text-white' : 'bg-white text-gray-600'}">📦 Disponíveis (${disponiveis.length})</button>
+        <button onclick="trocarAbaMotoboy('minhas')" class="py-3 rounded-2xl font-bold ${abaAtual === 'minhas' ? 'bg-red-600 text-white' : 'bg-white text-gray-600'}">🛵 Minhas (${minhasPedidos.length})</button>
+    </div>
+    ${lista.length ? lista.map(p => cardEntrega(p, abaAtual === 'minhas')).join('') : `<div class="bg-white rounded-3xl p-8 shadow-sm text-center"><div class="text-5xl mb-3">😴</div><p class="text-gray-500 text-sm">${abaAtual === 'minhas' ? 'Nenhuma entrega com você agora.' : 'Nenhuma entrega disponível no momento. Fica de olho, aviso quando chegar!'}</p></div>`}`;
+}
 
 async function init() {
-    if (!estId || !pedidoId) return;
+    if (!estId) return;
     document.getElementById('sem-pedido').classList.add('hidden');
     const container = document.getElementById('detalhes-entrega');
     container.classList.remove('hidden');
-    container.innerHTML = '<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-gray-500">Carregando entrega...</div>';
-
-    let loja = {};
+    container.innerHTML = '<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-gray-500">Carregando entregas...</div>';
     try {
         const snapLoja = await getDoc(doc(db, "estabelecimentos", estId));
         if (snapLoja.exists()) loja = snapLoja.data();
     } catch (e) {}
-
-    onSnapshot(doc(db, `pedidos_${estId}`, pedidoId), (snap) => {
-        if (!snap.exists()) {
-            container.innerHTML = '<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-gray-500">Pedido não encontrado.</div>';
-            return;
+    if (pedidoId) aceitarEntrega(pedidoId);
+    let primeira = true;
+    onSnapshot(collection(db, `pedidos_${estId}`), (snap) => {
+        const novos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.criado_em || 0) - (a.criado_em || 0));
+        if (!primeira) {
+            const idsAntigos = new Set(pedidos.map(p => p.id));
+            const chegou = novos.find(p => !idsAntigos.has(p.id) && ['Novo', 'Preparando', 'Pronto'].includes(p.status));
+            if (chegou && window.notificarApp) window.notificarApp('🛵 Nova entrega disponível!', `${chegou.cliente_nome || 'Cliente'} • você ganha ${fmt(chegou.taxa_entrega)}`);
         }
-        const p = snap.data();
-        const itens = (p.itens || []).map(i => `<div class="flex justify-between py-1 text-sm"><span>${i.quantidade || 1}x ${i.nome}</span><span class="font-semibold">${fmt((i.preco || 0) * (i.quantidade || 1))}</span></div>`).join('');
-        const mapa = p.lat_cliente && p.lng_cliente
-            ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat_cliente},${p.lng_cliente}`
-            : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.endereco || '')}`;
-        const whatsCliente = (p.cliente_whatsapp || '').replace(/\D/g, '');
-        const whatsLoja = (loja.whatsapp || '').replace(/\D/g, '');
-        container.innerHTML = `
-        <div class="bg-white rounded-3xl p-5 shadow-sm">
-            <div class="flex justify-between items-center mb-3">
-                <h2 class="font-bold text-gray-800">Pedido #${pedidoId.slice(-6)}</h2>
-                <span class="text-xs px-3 py-1 rounded-full bg-red-100 text-red-700 font-bold">${p.status || 'Novo'}</span>
-            </div>
-            <div class="text-sm space-y-1">
-                <div>👤 <b>${p.cliente_nome || 'Cliente'}</b></div>
-                <div>📍 ${p.endereco || '-'} ${p.complemento ? '• ' + p.complemento : ''}</div>
-                <div>💳 ${p.pagamento || '-'} ${p.troco ? '• Troco para ' + fmt(p.troco) : ''}</div>
-            </div>
-            <div class="border-t mt-3 pt-3">${itens}</div>
-            <div class="border-t mt-2 pt-2 space-y-1 text-sm">
-                <div class="flex justify-between"><span class="text-gray-500">Taxa de entrega</span><span>${fmt(p.taxa_entrega)}</span></div>
-                <div class="flex justify-between text-lg font-extrabold"><span>Total a cobrar</span><span class="text-red-600">${fmt(p.total)}</span></div>
-            </div>
-        </div>
-        <a href="${mapa}" target="_blank" class="block w-full bg-blue-600 text-white text-center py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition">🧭 Abrir rota no mapa</a>
-        ${whatsCliente ? `<a href="https://wa.me/55${whatsCliente}" target="_blank" class="block w-full bg-green-600 text-white text-center py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition"><i class="fab fa-whatsapp"></i> Falar com o cliente</a>` : ''}
-        ${whatsLoja ? `<a href="https://wa.me/55${whatsLoja}?text=${encodeURIComponent('✅ Entreguei o pedido #' + pedidoId.slice(-6))}" target="_blank" class="block w-full bg-gray-900 text-white text-center py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition">✅ Avisar loja que entreguei</a>` : ''}`;
+        primeira = false;
+        pedidos = novos;
+        render();
     }, () => {
-        container.innerHTML = '<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-gray-500">Erro ao carregar a entrega.</div>';
+        container.innerHTML = '<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-gray-500">Erro ao carregar as entregas.</div>';
     });
 }
 
