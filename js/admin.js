@@ -403,15 +403,13 @@ function tocarAlertaPedido() {
 function avisarPedidoNovo(pedido) {
     tocarAlertaPedido();
     mostrarToast(`🔔 Pedido novo de ${pedido.cliente_nome || 'cliente'}: R$ ${(pedido.total || 0).toFixed(2).replace('.', ',')}`, 'success');
-    if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('🔔 Pedido novo!', { body: `${pedido.cliente_nome || 'Cliente'} • R$ ${(pedido.total || 0).toFixed(2).replace('.', ',')}` });
-    }
+    if (window.notificarApp) notificarApp('🔔 Pedido novo!', `${pedido.cliente_nome || 'Cliente'} • R$ ${(pedido.total || 0).toFixed(2).replace('.', ',')}`);
     const tituloOriginal = document.title; let piscadas = 0;
     const intervalo = setInterval(() => { document.title = piscadas % 2 ? tituloOriginal : '🔔 PEDIDO NOVO!'; if (++piscadas > 9) { clearInterval(intervalo); document.title = tituloOriginal; } }, 700);
 }
 async function ativarAvisosPedidos() {
     tocarAlertaPedido();
-    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+    if (window.pedirPermissaoNotificacao) await pedirPermissaoNotificacao();
     mostrarToast('🔔 Avisos de pedido novo ativados', 'success');
 }
 async function iniciarListenerPedidos() { if (pedidosListener) pedidosListener(); const q = query(collection(db, `pedidos_${estabelecimentoId}`), orderBy("created_at", "desc")); pedidosListener = onSnapshot(q, (snapshot) => { const novos = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); if (pedidosConhecidos) { novos.filter(p => p.status === 'Novo' && !pedidosConhecidos.has(p.id)).forEach(avisarPedidoNovo); } pedidosConhecidos = new Set(novos.map(p => p.id)); pedidos = novos; renderPedidos(); atualizarDashboard(); }); }

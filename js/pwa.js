@@ -13,3 +13,16 @@ window.addEventListener('beforeinstallprompt', e => {
   document.body.appendChild(btn);
   setTimeout(() => btn.remove(), 30000);
 });
+
+window.notificarApp = function (titulo, corpo) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({ tipo: 'notificar', titulo, corpo });
+  } else {
+    new Notification(titulo, { body: corpo, icon: 'icons/icon.svg' });
+  }
+};
+window.pedirPermissaoNotificacao = async function () {
+  if ('Notification' in window && Notification.permission === 'default') return Notification.requestPermission();
+  return ('Notification' in window) ? Notification.permission : 'denied';
+};

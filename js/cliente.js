@@ -882,6 +882,8 @@ function atualizarStatusAcompanhamento(pedido) {
     statusList.forEach((step, index) => { const el = document.getElementById(`step-${step}`); if (el) index === statusList.length-1 ? el.classList.add('active') : el.classList.add('completed'); }); 
     const statusTextos = { 'Novo': { emoji: '📋', texto: 'Pedido Recebido!', mensagem: 'Aguardando confirmação do estabelecimento.' }, 'Preparando': { emoji: '🔪', texto: 'Em Preparação', mensagem: 'Seu pedido está sendo preparado com cuidado.' }, 'Pronto': { emoji: '✅', texto: 'Pedido Pronto!', mensagem: 'Seu pedido está pronto e sairá para entrega em breve.' }, 'Entregue': { emoji: '🎉', texto: 'Pedido Entregue!', mensagem: 'Seu pedido foi entregue. Obrigado pela preferência!' }, 'Cancelado': { emoji: '❌', texto: 'Pedido Cancelado', mensagem: 'Seu pedido foi cancelado.' } }; 
     const info = statusTextos[status] || statusTextos['Novo']; 
+    if (window._ultimoStatusPedido && window._ultimoStatusPedido !== status && window.notificarApp) notificarApp(info.emoji + ' ' + info.texto, info.mensagem);
+    window._ultimoStatusPedido = status;
     document.getElementById('status-emoji').innerHTML = info.emoji; 
     document.getElementById('status-texto').innerHTML = info.texto; 
     document.getElementById('status-mensagem').innerHTML = info.mensagem; 
