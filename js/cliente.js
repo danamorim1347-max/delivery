@@ -96,7 +96,8 @@ async function init() {
         if (pedidoId) {
             iniciarAcompanhamento(pedidoId);
         } else {
-            if (estabelecimento && estabelecimento.status === 'bloqueado') {
+            const vencida = estabelecimento?.data_vencimento && new Date(estabelecimento.data_vencimento + 'T23:59:59') < new Date();
+            if (estabelecimento && (estabelecimento.status === 'bloqueado' || vencida)) {
                 document.getElementById('view-bloqueado').classList.remove('hidden');
                 return;
             }

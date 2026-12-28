@@ -195,13 +195,15 @@ async function init() {
         if (user) {
             const estRef2 = doc(db, "estabelecimentos", estabelecimentoId);
             const estSnap2 = await getDoc(estRef2);
-            if (estSnap2.exists() && estSnap2.data().admin_uid === user.uid && estSnap2.data().status === 'ativo') {
+            const dadosEst = estSnap2.exists() ? estSnap2.data() : {};
+            const vencida = dadosEst.data_vencimento && new Date(dadosEst.data_vencimento + 'T23:59:59') < new Date();
+            if (estSnap2.exists() && dadosEst.admin_uid === user.uid && dadosEst.status === 'ativo' && !vencida) {
                 adminUser = user;
                 await carregarDadosAdmin();
                 document.getElementById('view-register').classList.add('hidden');
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
-            } else if (estSnap2.exists() && estSnap2.data().status === 'bloqueado') { mostrarToast("Estabelecimento bloqueado!", 'error'); await signOut(auth); }
+            } else if (estSnap2.exists() && (dadosEst.status === 'bloqueado' || vencida)) { mostrarToast(vencida ? 'Plano vencido! Renove para continuar.' : 'Estabelecimento bloqueado!', 'error'); await signOut(auth); }
         }
     });
 }
