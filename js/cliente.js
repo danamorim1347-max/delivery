@@ -128,6 +128,7 @@ async function init() {
             await carregarProdutos();
             carregarCarrinhoSalvo();
             atualizarCarrinhoUI();
+            mostrarBannerRepetir();
             
             if (config.montador_ativado !== false && (estabelecimento?.tipo === 'pizzaria' || estabelecimento?.tipo === 'hamburgueria')) {
                 document.getElementById('btn-montar-container').classList.remove('hidden');
@@ -268,6 +269,7 @@ async function carregarConfiguracoes() {
           document.getElementById('cliente-endereco').innerText = config.endereco || 'Endereço não informado'; 
           document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35;
           document.getElementById('info-minimo').innerText = `R$ ${(config.pedido_minimo || 35).toFixed(2).replace('.', ',')}`;
+          if (config.tempo_entrega) document.getElementById('info-tempo').innerText = config.tempo_entrega;
           if (config.taxa_base) document.getElementById('info-taxa').innerText = `a partir de R$ ${config.taxa_base.toFixed(2).replace('.', ',')}`; 
       } 
   } catch (error) { console.error("Erro ao carregar configurações:", error); throw error; }
@@ -335,7 +337,8 @@ function renderCarrosselDestaques() {
 
 function renderCategorias() {
   const container = document.getElementById('categorias-lista');
-  let html = `<button onclick="filtrarCategoria('todos')" id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
+  let html = favoritos().length ? `<button onclick="filtrarCategoria('favoritos')" id="cat-favoritos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'favoritos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">❤️ Favoritos</button>` : '';
+  html += `<button onclick="filtrarCategoria('todos')"  id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
   categorias.forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
   container.innerHTML = html;
 }
@@ -361,20 +364,23 @@ function cardProduto(produto) {
           <h3 class="font-bold text-gray-800 leading-tight">${produto.nome} ${produto.destaque ? '<span class="badge-destaque">⭐ Destaque</span>' : ''}</h3>
           <p class="text-xs text-gray-500 mt-1 line-clamp-2">${produto.descricao || ''}</p>
           <div class="flex items-center justify-between mt-3">
-              <span class="font-extrabold text-red-600">${precoDisplay}</span>
+              <span>${produto.preco_original && produto.preco_original > produto.preco ? `<span class="text-xs line-through text-gray-400 mr-1">R$ ${produto.preco_original.toFixed(2).replace('.', ',')}</span>` : ''}<span class="font-extrabold text-red-600">${precoDisplay}</span></span>
               ${esgotado ? '<span class="bg-gray-200 text-gray-500 text-xs font-bold px-3 py-1.5 rounded-full">Esgotado</span>' : '<span class="bg-red-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow">+ Adicionar</span>'}
           </div>
       </div>
-      <img src="${produto.imagem_url || iconePadrao()}" class="w-24 h-24 rounded-2xl object-cover shrink-0 ${esgotado ? 'grayscale' : ''}" onerror="this.onerror=null;this.src=iconePadrao()">
+      <div class="relative shrink-0">
+          <img src="${produto.imagem_url || iconePadrao()}" class="w-24 h-24 rounded-2xl object-cover ${esgotado ? 'grayscale' : ''}" onerror="this.onerror=null;this.src=iconePadrao()">
+          <button onclick="toggleFavorito(event, '${produto.id}')" class="absolute -top-2 -right-2 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center text-base">${favoritos().includes(produto.id) ? '❤️' : '🤍'}</button>
+      </div>
   </div>`;
 }
 
 function renderProdutos() {
-  let filtrados = categoriaAtual === 'todos' ? produtos : produtos.filter(p => p.categoria_id === categoriaAtual);
+  let filtrados = categoriaAtual === 'todos' ? produtos : categoriaAtual === 'favoritos' ? produtos.filter(p => favoritos().includes(p.id)) : produtos.filter(p => p.categoria_id === categoriaAtual);
   if (termoBusca) filtrados = filtrados.filter(p => (p.nome + ' ' + (p.descricao || '')).toLowerCase().includes(termoBusca));
   const container = document.getElementById('produtos-lista');
   if (filtrados.length === 0) { container.innerHTML = '<div class="text-center py-10 text-gray-500 px-4">Nenhum produto encontrado</div>'; return; }
-  if (categoriaAtual !== 'todos' || termoBusca) { container.innerHTML = filtrados.map(cardProduto).join(''); return; }
+  if (categoriaAtual !== 'todos' || termoBusca) { container.innerHTML = filtrados.length ? filtrados.map(cardProduto).join('') : '<div class="text-center py-10 text-gray-500 px-4">Nenhum produto encontrado</div>'; return; }
   let html = '';
   const ordenadas = [...categorias].sort((a, b) => (a.ordem || 999) - (b.ordem || 999));
   ordenadas.forEach(cat => {
@@ -668,7 +674,8 @@ function finalizarPedido() {
   if (total < pedidoMinimo) { mostrarToast(`Pedido mínimo: R$ ${pedidoMinimo.toFixed(2).replace('.',',')}`, 'error'); return; } 
   
   fecharCarrinho(); 
-  document.getElementById('modal-checkout').classList.remove('hidden'); 
+  try { const salvo = JSON.parse(localStorage.getItem('md_cliente') || 'null'); if (salvo) { if (!document.getElementById('checkout-nome').value) document.getElementById('checkout-nome').value = salvo.nome || ''; if (!document.getElementById('checkout-whatsapp').value) document.getElementById('checkout-whatsapp').value = salvo.whatsapp || ''; if (salvo.endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = salvo.endereco; } } catch(e) {}
+    document.getElementById('modal-checkout').classList.remove('hidden'); 
   document.getElementById('modal-checkout').classList.add('flex'); 
   const savedData = localStorage.getItem(`cliente_${estabelecimentoId}`); 
   if (savedData) try { const data = JSON.parse(savedData); document.getElementById('checkout-nome').value = data.nome || ''; document.getElementById('checkout-whatsapp').value = data.whatsapp || ''; document.getElementById('checkout-endereco').value = data.endereco || ''; } catch(e) {} 
@@ -813,6 +820,10 @@ async function enviarPedido() {
         
         const docRef = await addDoc(collection(db, `pedidos_${estabelecimentoId}`), pedidoDados);
         console.log("Pedido salvo com ID:", docRef.id);
+        try {
+            localStorage.setItem('md_cliente', JSON.stringify({ nome, whatsapp, endereco }));
+            localStorage.setItem('md_ultimo_pedido_' + estabelecimentoId, JSON.stringify({ itens: carrinho.map(i => ({ nome: i.nome, preco: i.preco, quantidade: i.quantidade, imagem: i.imagem })) }));
+        } catch(e) {}
         if (window.enviarPush) {
             getDocs(collection(db, `push_loja_${estabelecimentoId}`)).then(snap => {
                 const subs = snap.docs.map(d => d.data().subscription).filter(Boolean);
@@ -1028,3 +1039,44 @@ window.selecionarTamanhoESugestoes = selecionarTamanhoESugestoes;
 
 // Iniciar após 500ms para garantir que tudo carregou
 setTimeout(init, 500);
+
+
+// ===== Favoritos, repetir pedido e dados do cliente =====
+function favoritos() { try { return JSON.parse(localStorage.getItem('md_favoritos_' + estabelecimentoId) || '[]'); } catch(e) { return []; } }
+window.toggleFavorito = function(event, produtoId) {
+    event.stopPropagation();
+    let favs = favoritos();
+    favs = favs.includes(produtoId) ? favs.filter(f => f !== produtoId) : [...favs, produtoId];
+    localStorage.setItem('md_favoritos_' + estabelecimentoId, JSON.stringify(favs));
+    renderCategorias(); renderProdutos();
+};
+window.compartilharLoja = async function() {
+    const dados = { title: estabelecimento?.nome || 'Cardápio', text: `Peça pelo cardápio online da ${estabelecimento?.nome || 'loja'}!`, url: location.href };
+    if (navigator.share) { try { await navigator.share(dados); } catch(e) {} }
+    else { await navigator.clipboard.writeText(location.href); mostrarToastCliente('Link copiado!'); }
+};
+function mostrarToastCliente(msg) {
+    const el = document.createElement('div');
+    el.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm font-semibold px-5 py-3 rounded-full shadow-2xl z-[1200]';
+    el.innerText = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 2500);
+}
+window.repetirUltimoPedido = function() {
+    try {
+        const ultimo = JSON.parse(localStorage.getItem('md_ultimo_pedido_' + estabelecimentoId) || 'null');
+        if (!ultimo?.itens?.length) return;
+        carrinho = ultimo.itens.map((i, idx) => ({ id: 'rep-' + Date.now() + '-' + idx, nome: i.nome, preco: i.preco, quantidade: i.quantidade || 1, tipo: 'produto', imagem: i.imagem || null }));
+        atualizarCarrinhoUI(); abrirCarrinho();
+        mostrarToastCliente('Pedido repetido! Confira e finalize 🛒');
+    } catch(e) {}
+};
+function mostrarBannerRepetir() {
+    try {
+        const ultimo = JSON.parse(localStorage.getItem('md_ultimo_pedido_' + estabelecimentoId) || 'null');
+        if (!ultimo?.itens?.length) return;
+        const banner = document.createElement('div');
+        banner.className = 'mx-4 mt-3 bg-gray-900 text-white rounded-3xl p-4 flex items-center justify-between shadow-lg';
+        banner.innerHTML = `<div><div class="font-bold text-sm">🔁 Pedir de novo?</div><div class="text-xs text-gray-300">${ultimo.itens.map(i => i.nome).join(', ').slice(0, 60)}</div></div><button onclick="repetirUltimoPedido()" class="bg-red-600 text-white text-sm font-bold px-4 py-2 rounded-full shrink-0 ml-3">Repetir</button>`;
+        const lista = document.getElementById('produtos-lista');
+        lista.parentNode.insertBefore(banner, lista);
+    } catch(e) {}
+}
