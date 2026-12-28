@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#dc2626"/><text x="50%" y="58%" font-family="Arial, sans-serif" font-size="190" font-weight="800" fill="#ffffff" text-anchor="middle">MD</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#dc2626"/>
+  <rect x="118" y="128" width="190" height="150" rx="26" fill="#ffffff"/>
+  <path d="M118 178h190" stroke="#dc2626" stroke-width="16"/>
+  <path d="M178 128v50M248 128v50" stroke="#dc2626" stroke-width="14"/>
+  <circle cx="213" cy="228" r="26" fill="#dc2626"/>
+  <path d="M308 250h52l34 58" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M150 330h150" stroke="#ffffff" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="150" cy="368" r="44" fill="none" stroke="#ffffff" stroke-width="26"/>
+  <circle cx="372" cy="368" r="44" fill="none" stroke="#ffffff" stroke-width="26"/>
+  <path d="M150 368l58-88h84l80 88" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
