@@ -1,4 +1,5 @@
 import { db } from "./firebase-config.js";
+import { aplicarIdentidadeLoja } from "./identidade-loja.js";
 import { doc, getDoc, collection, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const params = new URLSearchParams(window.location.search);
@@ -92,7 +93,7 @@ async function init() {
     container.innerHTML = '<div class="bg-white rounded-3xl p-6 shadow-sm text-center text-gray-500">Carregando entregas...</div>';
     try {
         const snapLoja = await getDoc(doc(db, "estabelecimentos", estId));
-        if (snapLoja.exists()) loja = snapLoja.data();
+        if (snapLoja.exists()) { loja = snapLoja.data(); aplicarIdentidadeLoja((loja.nome || 'Loja') + ' Entregas', loja.logo_url, window.location.href); }
     } catch (e) {}
     if (pedidoId) aceitarEntrega(pedidoId);
     let primeira = true;
