@@ -265,7 +265,8 @@ async function carregarConfiguracoes() {
       const docRef = doc(db, "configuracoes_estabelecimento", estabelecimentoId); 
       const snap = await getDoc(docRef); 
       if (snap.exists()) { 
-          config = snap.data(); 
+          config = snap.data();
+          if (config.logo_url) document.getElementById('cliente-logo').src = config.logo_url; 
           document.getElementById('cliente-endereco').innerText = config.endereco || 'Endereço não informado'; 
           document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35;
           document.getElementById('info-minimo').innerText = `R$ ${(config.pedido_minimo || 35).toFixed(2).replace('.', ',')}`;
