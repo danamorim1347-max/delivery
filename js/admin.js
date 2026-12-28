@@ -165,6 +165,11 @@ function atualizarStatusBadge(status) {
     if(status === 'aberta' && btns.aberta) btns.aberta.classList.add('btn-status-active');
     else if(status === 'pausada' && btns.pausada) btns.pausada.classList.add('btn-status-active');
     else if(status === 'fechada' && btns.fechada) btns.fechada.classList.add('btn-status-active');
+    const atual = document.getElementById('status-atual-admin');
+    if (atual) {
+        atual.className = status;
+        atual.innerText = status === 'aberta' ? '🟢 LOJA ABERTA' : status === 'pausada' ? '🟡 LOJA PAUSADA' : '🔴 LOJA FECHADA';
+    }
 }
 
 async function alterarStatusLoja(novoStatus) { if (novoStatus === 'pausada') { pendingStatus = novoStatus; document.getElementById('modal-pausa').classList.remove('hidden'); } else { await aplicarStatusLoja(novoStatus); } }
