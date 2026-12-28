@@ -886,7 +886,9 @@ async function enviarPedido() {
 
         const telLoja = config.whatsapp || estabelecimento?.whatsapp || "5599999999999";
         const numeroLimpo = telLoja.replace(/\D/g, '');
-        window.open(`https://api.whatsapp.com/send?phone=${numeroLimpo}&text=${encodeURIComponent(msg)}`, '_blank');
+        window._msgPedidoWhats = `https://api.whatsapp.com/send?phone=${numeroLimpo}&text=${encodeURIComponent(msg)}`;
+        const modalEscolha = document.getElementById('modal-escolha-envio');
+        if (modalEscolha) { modalEscolha.classList.remove('hidden'); modalEscolha.classList.add('flex'); }
 
         localStorage.setItem(`cliente_${estabelecimentoId}`, JSON.stringify({ nome, whatsapp, endereco }));
 
@@ -1131,3 +1133,13 @@ function mostrarBannerRepetir() {
         lista.parentNode.insertBefore(banner, lista);
     } catch(e) {}
 }
+
+
+window.enviarPedidoWhatsEscolha = function() {
+    document.getElementById('modal-escolha-envio').classList.add('hidden');
+    if (window._msgPedidoWhats) window.open(window._msgPedidoWhats, '_blank');
+};
+window.soSistemaEscolha = function() {
+    document.getElementById('modal-escolha-envio').classList.add('hidden');
+    mostrarToast('Pedido enviado pelo sistema! ✅', 'success');
+};

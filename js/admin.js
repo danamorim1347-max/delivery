@@ -338,10 +338,14 @@ window.enviarEntregaEscolhida = async function(canal) {
     const pedidoId = pedidoSelecionadoParaEntrega, entregadorId = entregadorSelecionadoParaEntrega;
     fecharModalSelecionarEntregador();
     if (canal === 'whatsapp') { enviarParaEntregador(pedidoId, entregadorId); return; }
-    const link = urlDoSistema(`motoboy.html?est=${estabelecimentoId}&pedido=${pedidoId}`);
-    try { await updateDoc(doc(db, `pedidos_${estabelecimentoId}`, pedidoId), { entregador_id: entregadorId, enviado_app_em: Date.now() }); } catch(e) {}
-    if (navigator.share) { try { await navigator.share({ title: 'Entrega MultiDelivery', text: 'Nova entrega pra você 🛵', url: link }); } catch(e) {} }
-    else { await navigator.clipboard.writeText(link); mostrarToast('Link da entrega copiado! Cole onde quiser enviar.', 'success'); }
+    try { await updateDoc(doc(db, `pedidos_${estabelecimentoId}`, pedidoId), { entregador_id: entregadorId, enviado_app_em: Date.now(), status: 'Pronto' }); } catch(e) {}
+    if (window.enviarPush) {
+        getDocs(collection(db, `push_loja_${estabelecimentoId}`)).then(snap => {
+            const subs = snap.docs.filter(d => d.data().tipo === 'motoboy').map(d => d.data().subscription).filter(Boolean);
+            if (subs.length) enviarPush(subs, '🛵 Nova entrega pra você!', 'Toque para ver os detalhes', `motoboy.html?est=${estabelecimentoId}&pedido=${pedidoId}`);
+        }).catch(() => {});
+    }
+    mostrarToast('Entrega enviada no app do entregador! 🛵', 'success');
 };
 window.copiarLinkEntregador = async function() {
     await navigator.clipboard.writeText(urlDoSistema(`motoboy.html?est=${estabelecimentoId}`));
@@ -463,7 +467,7 @@ async function ativarAvisosPedidos() {
     }
     mostrarToast('🔔 Avisos de pedido novo ativados', 'success');
 }
-async function iniciarListenerPedidos() { if (pedidosListener) pedidosListener(); const q = query(collection(db, `pedidos_${estabelecimentoId}`), orderBy("created_at", "desc")); pedidosListener = onSnapshot(q, (snapshot) => { const novos = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); if (pedidosConhecidos) { novos.filter(p => p.status === 'Novo' && !pedidosConhecidos.has(p.id)).forEach(avisarPedidoNovo); } pedidosConhecidos = new Set(novos.map(p => p.id)); pedidos = novos; renderPedidos(); atualizarDashboard(); }); }
+async function iniciarListenerPedidos() { if (pedidosListener) pedidosListener(); const q = collection(db, `pedidos_${estabelecimentoId}`); pedidosListener = onSnapshot(q, (snapshot) => { const novos = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created_at || 0) - (a.created_at || 0)); if (pedidosConhecidos) { novos.filter(p => p.status === 'Novo' && !pedidosConhecidos.has(p.id)).forEach(avisarPedidoNovo); } pedidosConhecidos = new Set(novos.map(p => p.id)); pedidos = novos; renderPedidos(); atualizarDashboard(); }); }
 
 function renderPedidos() { 
     let filtrados = filtroPedidosAtual === 'todos' ? pedidos : pedidos.filter(p => p.status === filtroPedidosAtual); 
