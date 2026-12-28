@@ -275,13 +275,13 @@ async function carregarConfiguracoes() {
 
 async function carregarCategorias() { 
   try { 
-      const q = query(collection(db, `categorias_${estabelecimentoId}`), orderBy("ordem", "asc")); 
+      const q = collection(db, `categorias_${estabelecimentoId}`); 
       const snap = await getDocs(q); 
-      categorias = snap.docs.map(d => ({ id: d.id, ...d.data() })); 
+      categorias = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordem || 999) - (b.ordem || 999)); 
       renderCategorias(); 
   } catch (error) { 
       console.error("Erro ao carregar categorias:", error); 
-      categorias = dadosDemonstracao.categorias;
+      categorias = [];
       renderCategorias();
   } 
 }

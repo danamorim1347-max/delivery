@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiDelivery - Motoboy</title>
+    <link rel="manifest" href="manifest-motoboy.json">
+    <meta name="theme-color" content="#dc2626">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/cliente.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <header class="bg-gray-900 text-white p-5 text-center">
+        <div class="text-4xl mb-1">🛵</div>
+        <h1 class="text-xl font-bold">MultiDelivery Motoboy</h1>
+        <p class="text-xs text-gray-400">Suas entregas</p>
+    </header>
+    <main class="p-4 max-w-md mx-auto space-y-4">
+        <div id="sem-pedido" class="bg-white rounded-3xl p-6 shadow-sm text-center">
+            <div class="text-5xl mb-3">📦</div>
+            <p class="text-gray-600 text-sm">Quando a loja te enviar uma entrega pelo WhatsApp, toque no link que você recebe para ver os detalhes aqui.</p>
+            <p class="text-gray-400 text-xs mt-3">Instale este app na tela inicial para abrir rápido.</p>
+        </div>
+        <div id="detalhes-entrega" class="hidden space-y-4"></div>
+    </main>
+    <script type="module" src="js/motoboy.js"></script>
+    <script src="js/pwa.js"></script>
+</body>
+</html>
