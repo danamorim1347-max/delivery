@@ -1,6 +1,6 @@
 import { db } from "./firebase-config.js";
 import { aplicarIdentidadeLoja } from "./identidade-loja.js";
-import { doc, getDoc, collection, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { doc, getDoc, collection, onSnapshot, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const params = new URLSearchParams(window.location.search);
 const estId = params.get('est');
@@ -18,6 +18,10 @@ window.aceitarEntrega = function(id) {
     const ids = minhasEntregas();
     if (!ids.includes(id)) { ids.push(id); salvarMinhas(ids); }
     abaAtual = 'minhas'; render();
+};
+window.iniciarEntrega = async function(id) {
+    try { await updateDoc(doc(db, `pedidos_${estId}`, id), { status: 'Em trânsito', saiu_em: Date.now() }); } catch(e) {}
+    render();
 };
 window.marcarEntregue = async function(id) {
     try { await updateDoc(doc(db, `pedidos_${estId}`, id), { status: 'Entregue', entregue_em: Date.now() }); } catch(e) {}
@@ -58,7 +62,7 @@ function cardEntrega(p, minha) {
             <a href="${mapa}" target="_blank" class="bg-blue-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">🧭 Rota</a>
             ${whatsCliente ? `<a href="https://wa.me/55${whatsCliente}" target="_blank" class="bg-green-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">💬 Cliente</a>` : ''}
             <a href="tel:${whatsCliente}" class="bg-gray-100 text-gray-800 text-center py-3 rounded-2xl font-bold active:scale-95 transition">📞 Ligar</a>
-            <button onclick="marcarEntregue('${p.id}')" class="bg-gray-900 text-white py-3 rounded-2xl font-bold active:scale-95 transition">✅ Entreguei</button>
+            ${p.status === 'Em trânsito' ? `<button onclick="marcarEntregue('${p.id}')" class="bg-gray-900 text-white py-3 rounded-2xl font-bold active:scale-95 transition">✅ Entreguei</button>` : `<button onclick="iniciarEntrega('${p.id}')" class="bg-orange-500 text-white py-3 rounded-2xl font-bold active:scale-95 transition">🚀 Iniciar entrega</button>`}
         </div>` : `<button onclick="aceitarEntrega('${p.id}')" class="w-full bg-red-600 text-white py-4 rounded-2xl font-extrabold shadow-lg active:scale-95 transition">🛵 Aceitar entrega</button>`}
     </div>`;
 }
@@ -69,7 +73,7 @@ function render() {
     const hoje = new Date().toDateString();
     const ganhos = entreguesHoje().filter(e => new Date(e.quando).toDateString() === hoje);
     const totalGanhos = ganhos.reduce((s, e) => s + (e.taxa || 0), 0);
-    const disponiveis = pedidos.filter(p => ['Pronto', 'Preparando', 'Novo'].includes(p.status) && !minhas.includes(p.id));
+    const disponiveis = pedidos.filter(p => ['Pronto', 'Preparando', 'Novo', 'Em trânsito'].includes(p.status) && !minhas.includes(p.id));
     const minhasPedidos = pedidos.filter(p => minhas.includes(p.id) && p.status !== 'Entregue');
     const lista = abaAtual === 'minhas' ? minhasPedidos : disponiveis;
     container.innerHTML = `
@@ -96,6 +100,15 @@ async function init() {
         if (snapLoja.exists()) { loja = snapLoja.data(); aplicarIdentidadeLoja((loja.nome || 'Loja') + ' Entregas', loja.logo_url, window.location.href); }
     } catch (e) {}
     if (pedidoId) aceitarEntrega(pedidoId);
+    // Notificações push do motoboy (app fechado)
+    if (window.pedirPermissaoNotificacao) pedirPermissaoNotificacao();
+    if (window.assinarPush) {
+        assinarPush().then(async (sub) => {
+            if (!sub) return;
+            const idDoc = btoa(sub.endpoint).replace(/[^a-zA-Z0-9]/g, '').slice(-40);
+            await setDoc(doc(db, `push_loja_${estId}`, 'motoboy_' + idDoc), { subscription: sub, tipo: 'motoboy', atualizado_em: Date.now() });
+        }).catch(() => {});
+    }
     let primeira = true;
     onSnapshot(collection(db, `pedidos_${estId}`), (snap) => {
         const novos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.criado_em || 0) - (a.criado_em || 0));
