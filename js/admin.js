@@ -258,7 +258,7 @@ async function carregarDadosAdmin() {
     await carregarConfiguracoes(); await carregarCategorias(); await garantirCategoriasPadrao(); await carregarProdutos(); await carregarCupons(); await carregarEntregadores(); await carregarPromocoes(); await iniciarListenerPedidos(); switchTab('dashboard');
 }
 
-async function carregarEntregadores() { try { const snap = await getDocs(collection(db, `entregadores_${estabelecimentoId}`)); entregadores = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderEntregadores(); document.getElementById('dashboard-entregadores').innerText = entregadores.length; } catch(e) { console.error(e); } }
+async function carregarEntregadores() { const elLink = document.getElementById('link-app-entregador'); if (elLink) elLink.innerText = urlDoSistema(`motoboy.html?est=${estabelecimentoId}`); try { const snap = await getDocs(collection(db, `entregadores_${estabelecimentoId}`)); entregadores = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderEntregadores(); document.getElementById('dashboard-entregadores').innerText = entregadores.length; } catch(e) { console.error(e); } }
 
 function renderEntregadores() {
     const container = document.getElementById('lista-entregadores');
@@ -288,8 +288,12 @@ function mostrarSelecionarEntregador(pedidoId) {
         mostrarToast("Nenhum entregador ativo! Cadastre um entregador primeiro.", 'error');
         return;
     }
+    pedidoSelecionadoParaEntrega = pedidoId;
     if (ativos.length === 1) {
-        enviarParaEntregador(pedidoId, ativos[0].id);
+        entregadorSelecionadoParaEntrega = ativos[0].id;
+        document.getElementById('lista-entregadores-selecao').innerHTML = `<div class="text-center font-bold text-gray-800 mb-1">${ativos[0].nome}</div>`;
+        document.getElementById('opcoes-envio-entregador').classList.remove('hidden');
+        document.getElementById('modal-selecionar-entregador').classList.remove('hidden');
         return;
     }
     pedidoSelecionadoParaEntrega = pedidoId;
@@ -303,16 +307,35 @@ function mostrarSelecionarEntregador(pedidoId) {
     document.getElementById('modal-selecionar-entregador').classList.remove('hidden');
 }
 
-function fecharModalSelecionarEntregador() {
+function fecharModalSelecionarEntregador() { document.getElementById('opcoes-envio-entregador').classList.add('hidden');
     document.getElementById('modal-selecionar-entregador').classList.add('hidden');
     pedidoSelecionadoParaEntrega = null;
 }
 
+let entregadorSelecionadoParaEntrega = null;
 window.selecionarEntregador = function(entregadorId) {
-    if (pedidoSelecionadoParaEntrega) {
-        enviarParaEntregador(pedidoSelecionadoParaEntrega, entregadorId);
-    }
+    entregadorSelecionadoParaEntrega = entregadorId;
+    const e = entregadores.find(x => x.id === entregadorId);
+    document.getElementById('lista-entregadores-selecao').innerHTML = `<div class="text-center font-bold text-gray-800 mb-1">${e?.nome || ''}</div>`;
+    document.getElementById('opcoes-envio-entregador').classList.remove('hidden');
+};
+window.enviarEntregaEscolhida = async function(canal) {
+    const pedidoId = pedidoSelecionadoParaEntrega, entregadorId = entregadorSelecionadoParaEntrega;
     fecharModalSelecionarEntregador();
+    if (canal === 'whatsapp') { enviarParaEntregador(pedidoId, entregadorId); return; }
+    const link = urlDoSistema(`motoboy.html?est=${estabelecimentoId}&pedido=${pedidoId}`);
+    try { await updateDoc(doc(db, `pedidos_${estabelecimentoId}`, pedidoId), { entregador_id: entregadorId, enviado_app_em: Date.now() }); } catch(e) {}
+    if (navigator.share) { try { await navigator.share({ title: 'Entrega MultiDelivery', text: 'Nova entrega pra você 🛵', url: link }); } catch(e) {} }
+    else { await navigator.clipboard.writeText(link); mostrarToast('Link da entrega copiado! Cole onde quiser enviar.', 'success'); }
+};
+window.copiarLinkEntregador = async function() {
+    await navigator.clipboard.writeText(urlDoSistema(`motoboy.html?est=${estabelecimentoId}`));
+    mostrarToast('Link do app do entregador copiado!', 'success');
+};
+window.compartilharLinkEntregador = async function() {
+    const link = urlDoSistema(`motoboy.html?est=${estabelecimentoId}`);
+    if (navigator.share) { try { await navigator.share({ title: 'App do Entregador', text: 'Instale o app do entregador 🛵', url: link }); } catch(e) {} }
+    else window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent('Instale o app do entregador 🛵 ' + link)}`, '_blank');
 };
 
 async function enviarParaEntregador(pedidoId, entregadorId) {
