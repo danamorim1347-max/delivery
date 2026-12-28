@@ -1,0 +1,52 @@
+# Segurança do MultiDelivery
+
+## O que foi corrigido
+
+1. **Senha padrão do Super Admin removida.** Antes a tela inicial tinha um
+   botão que criava o Super Admin com e-mail e senha escritos no código
+   (repositório público = qualquer pessoa lia). O botão e a função saíram.
+2. **Chave do imgbb removida.** As fotos dos produtos agora vão para o
+   Firebase Storage do próprio projeto (`imagens/<estabelecimento>/`),
+   sem chave de terceiros no código.
+3. **Regras do banco no repositório**: `firestore.rules` e `storage.rules`.
+   Antes não havia como saber, pelo GitHub, se o banco estava protegido.
+4. **Configuração do Firebase centralizada** em `js/firebase-config.js`
+   (estava repetida nas três telas). A `apiKey` ali só identifica o projeto;
+   quem protege os dados são as regras + o login.
+
+## Passos que só o dono faz (uma vez)
+
+### 1. Trocar a senha antiga e revogar a chave exposta
+- Se o Super Admin padrão chegou a ser criado, troque a senha dele no
+  Firebase Console > Authentication (ou apague o usuário e crie outro).
+- Apague/revogue a chave antiga do imgbb na conta do imgbb — ela ficou
+  pública no histórico do GitHub.
+
+### 2. Definir quem é Super Admin
+No Firebase Console:
+1. **Authentication > Users**: crie o usuário do dono (e-mail + senha forte).
+2. **Firestore > Dados**: coleção `super_admin`, documento `config`,
+   campo `admins` (array) com o e-mail do dono.
+   Ex.: `admins: ["seu-email@exemplo.com"]`
+
+É esse e-mail que entra na tela inicial (`index.html`).
+
+### 3. Publicar as regras
+- **Firestore > Regras**: cole o conteúdo de `firestore.rules` e publique.
+- **Storage > Regras**: cole o conteúdo de `storage.rules` e publique.
+
+Ou, com o Firebase CLI: `firebase deploy --only firestore:rules,storage`
+
+## Como o acesso ficou
+
+| Quem | Pode |
+|---|---|
+| Cliente (sem login) | Ver cardápio, categorias, promoções, cupons e configurações da loja; criar pedido; acompanhar o próprio pedido pelo ID; marcar o uso do cupom |
+| Proprietário da loja | Tudo da própria loja: cardápio, pedidos, entregadores, cupons, promoções, configurações e fotos |
+| Super Admin | Estabelecimentos, planos, bloqueio/desbloqueio e tudo das lojas |
+
+Observações:
+- A leitura pública de `estabelecimentos/{id}` expõe os campos da loja
+  (nome, tipo, status, WhatsApp e e-mail do proprietário). Separar um
+  documento público enxuto é uma melhoria futura.
+- O acompanhamento do pedido é pelo ID: quem tiver o link/ID vê o pedido.
