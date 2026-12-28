@@ -713,41 +713,43 @@ function setModoConsumo(modo) {
   } 
 }
 
-function obterLocalizacao() { 
-  if (!navigator.geolocation) { mostrarToast("Geolocalização não suportada", 'error'); return; } 
-  const btn = event.target; 
-  const originalText = btn.innerHTML; 
-  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Localizando...'; 
-  btn.disabled = true; 
-  navigator.geolocation.getCurrentPosition(async (pos) => { 
-      latCliente = pos.coords.latitude; 
-      lngCliente = pos.coords.longitude; 
-      if (config.lat && config.lng) { 
-          const R = 6371; 
-          const dLat = (latCliente - config.lat) * Math.PI / 180; 
-          const dLon = (lngCliente - config.lng) * Math.PI / 180; 
-          const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(config.lat * Math.PI/180) * Math.cos(latCliente * Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2); 
-          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
-          const distancia = R * c; 
-          freteCalculado = (config.taxa_base || 6) + (distancia * (config.preco_km || 2.5)); 
-          document.getElementById('frete-info').classList.remove('hidden'); 
-          document.getElementById('distancia-text').innerText = `${distancia.toFixed(1)} km`; 
-          document.getElementById('frete-valor').innerHTML = `R$ ${freteCalculado.toFixed(2).replace('.',',')}`; 
-          localizacaoObtida = true;
-          document.getElementById('localizacao-status').classList.add('hidden');
-          btn.classList.remove('btn-localizacao-obrigatoria');
-          btn.classList.add('bg-green-600');
-          calcularTotalCheckout(); 
-      } 
-      btn.innerHTML = originalText; 
-      btn.disabled = false; 
-  }, (error) => { 
-      mostrarToast("Erro ao obter localização! É necessário para calcular o frete.", 'error'); 
-      btn.innerHTML = originalText; 
-      btn.disabled = false; 
-      localizacaoObtida = false;
-      document.getElementById('localizacao-status').classList.remove('hidden');
-  }); 
+function obterLocalizacao() {
+  const btn = document.getElementById('btn-localizacao');
+  if (!navigator.geolocation) { mostrarToast("Seu aparelho não suporta localização", 'error'); return; }
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Localizando...';
+  btn.disabled = true;
+  navigator.geolocation.getCurrentPosition((pos) => {
+      latCliente = pos.coords.latitude;
+      lngCliente = pos.coords.longitude;
+      if (config.lat && config.lng) {
+          const R = 6371;
+          const dLat = (latCliente - config.lat) * Math.PI / 180;
+          const dLon = (lngCliente - config.lng) * Math.PI / 180;
+          const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(config.lat * Math.PI/180) * Math.cos(latCliente * Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+          const distancia = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+          freteCalculado = (config.taxa_base || 6) + (distancia * (config.preco_km || 2.5));
+          document.getElementById('distancia-text').innerText = `${distancia.toFixed(1)} km`;
+      } else {
+          // Loja ainda não definiu a localização dela: usa a taxa base
+          freteCalculado = config.taxa_base || 6;
+          document.getElementById('distancia-text').innerText = 'taxa base';
+      }
+      document.getElementById('frete-info').classList.remove('hidden');
+      document.getElementById('frete-valor').innerHTML = `R$ ${freteCalculado.toFixed(2).replace('.', ',')}`;
+      localizacaoObtida = true;
+      document.getElementById('localizacao-status').classList.add('hidden');
+      btn.classList.remove('btn-localizacao-obrigatoria', 'bg-blue-600');
+      btn.classList.add('bg-green-600');
+      btn.innerHTML = '✅ Localização obtida';
+      btn.disabled = false;
+      calcularTotalCheckout();
+  }, (error) => {
+      const msgs = { 1: 'Permissão de localização negada. Ative a localização do navegador e tente de novo.', 2: 'Não consegui te localizar. Verifique o GPS.', 3: 'Demorou demais para localizar. Tente de novo.' };
+      mostrarToast(msgs[error.code] || 'Erro ao obter localização', 'error');
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
 function calcularTotalCheckout() { 
