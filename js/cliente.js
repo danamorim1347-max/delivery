@@ -17,6 +17,7 @@ const nomeEstabelecimento = urlParams.get('nome');
 const pedidoId = urlParams.get('pedido');
 
 let estabelecimento = null, config = {}, produtos = [], categorias = [], cupons = [], promocoes = [], carrinho = [], categoriaAtual = 'todos';
+let termoBusca = '';
 let modoConsumo = 'delivery', latCliente = null, lngCliente = null, freteCalculado = 0, descontoCupom = 0, cupomAplicado = null;
 let currentPedidoId = null, pedidoListener = null;
 let localizacaoObtida = false;
@@ -264,7 +265,9 @@ async function carregarConfiguracoes() {
       if (snap.exists()) { 
           config = snap.data(); 
           document.getElementById('cliente-endereco').innerText = config.endereco || 'Endereço não informado'; 
-          document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35; 
+          document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35;
+          document.getElementById('info-minimo').innerText = `R$ ${(config.pedido_minimo || 35).toFixed(2).replace('.', ',')}`;
+          if (config.taxa_base) document.getElementById('info-taxa').innerText = `a partir de R$ ${config.taxa_base.toFixed(2).replace('.', ',')}`; 
       } 
   } catch (error) { console.error("Erro ao carregar configurações:", error); throw error; }
 }
@@ -322,31 +325,45 @@ function filtrarCategoria(categoriaId) {
   renderProdutos();
 }
 
+function buscarProduto(termo) {
+  termoBusca = termo.trim().toLowerCase();
+  renderProdutos();
+}
+
+function cardProduto(produto) {
+  const esgotado = produto.disponivel === false;
+  const temTamanhos = config.tamanhos_ativados !== false && (produto.tamanhos && produto.tamanhos.length > 0);
+  const precoDisplay = temTamanhos ? 'A partir de' : `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
+  const clique = esgotado ? '' : `onclick="${temTamanhos ? `abrirSelecaoTamanhos('${produto.id}')` : `abrirModalSugestoesComProduto('${produto.id}')`}"`;
+  return `<div class="bg-white rounded-3xl p-4 shadow-sm flex gap-4 product-card mx-4 ${esgotado ? 'opacity-60' : 'active:scale-[0.98] transition cursor-pointer'}" ${clique}>
+      <div class="flex-1 min-w-0">
+          <h3 class="font-bold text-gray-800 leading-tight">${produto.nome} ${produto.destaque ? '<span class="badge-destaque">⭐ Destaque</span>' : ''}</h3>
+          <p class="text-xs text-gray-500 mt-1 line-clamp-2">${produto.descricao || ''}</p>
+          <div class="flex items-center justify-between mt-3">
+              <span class="font-extrabold text-red-600">${precoDisplay}</span>
+              ${esgotado ? '<span class="bg-gray-200 text-gray-500 text-xs font-bold px-3 py-1.5 rounded-full">Esgotado</span>' : '<span class="bg-red-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow">+ Adicionar</span>'}
+          </div>
+      </div>
+      <img src="${produto.imagem_url || iconePadrao()}" class="w-24 h-24 rounded-2xl object-cover shrink-0 ${esgotado ? 'grayscale' : ''}" onerror="this.onerror=null;this.src=iconePadrao()">
+  </div>`;
+}
+
 function renderProdutos() {
   let filtrados = categoriaAtual === 'todos' ? produtos : produtos.filter(p => p.categoria_id === categoriaAtual);
-  filtrados = filtrados.filter(p => p.disponivel !== false);
+  if (termoBusca) filtrados = filtrados.filter(p => (p.nome + ' ' + (p.descricao || '')).toLowerCase().includes(termoBusca));
   const container = document.getElementById('produtos-lista');
-  if (filtrados.length === 0) { container.innerHTML = '<div class="text-center py-10 text-gray-500 px-4">Nenhum produto disponível</div>'; return; }
-  
-  container.innerHTML = filtrados.map(produto => {
-      const temTamanhos = config.tamanhos_ativados !== false && (produto.tamanhos && produto.tamanhos.length > 0);
-      const precoDisplay = temTamanhos ? 'A partir de' : `R$ ${(produto.preco || 0).toFixed(2).replace('.',',')}`;
-      const destaqueClass = produto.destaque ? 'produto-destaque-card' : '';
-      
-      return `<div class="bg-white rounded-2xl p-4 shadow-sm flex gap-4 product-card active:scale-98 transition mx-4 ${destaqueClass}" onclick="${temTamanhos ? `abrirSelecaoTamanhos('${produto.id}')` : `abrirModalSugestoesComProduto('${produto.id}')`}">
-          <img src="${produto.imagem_url || iconePadrao()}" class="w-20 h-20 rounded-xl object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
-          <div class="flex-1">
-              <div class="flex justify-between items-start">
-                  <div><h3 class="font-bold text-gray-800">${produto.nome}</h3>${produto.destaque ? '<span class="badge-destaque ml-2">⭐ Destaque</span>' : ''}</div>
-                  <span class="font-bold text-red-600 text-sm">${precoDisplay}</span>
-              </div>
-              <p class="text-xs text-gray-500 mt-1">${produto.descricao || ''}</p>
-              <button class="mt-2 bg-red-600 text-white px-4 py-1.5 rounded-xl text-xs font-semibold">
-                  <i class="fas fa-plus"></i> ${temTamanhos ? 'Escolher tamanho' : 'Adicionar'}
-              </button>
-          </div>
-      </div>`;
-  }).join('');
+  if (filtrados.length === 0) { container.innerHTML = '<div class="text-center py-10 text-gray-500 px-4">Nenhum produto encontrado</div>'; return; }
+  if (categoriaAtual !== 'todos' || termoBusca) { container.innerHTML = filtrados.map(cardProduto).join(''); return; }
+  let html = '';
+  const ordenadas = [...categorias].sort((a, b) => (a.ordem || 999) - (b.ordem || 999));
+  ordenadas.forEach(cat => {
+    const daCategoria = filtrados.filter(p => p.categoria_id === cat.id);
+    if (!daCategoria.length) return;
+    html += `<h3 class="px-4 pt-4 pb-1 text-base font-extrabold text-gray-800">${cat.nome}</h3>` + daCategoria.map(cardProduto).join('');
+  });
+  const semCategoria = filtrados.filter(p => !categorias.some(c => c.id === p.categoria_id));
+  if (semCategoria.length) html += `<h3 class="px-4 pt-4 pb-1 text-base font-extrabold text-gray-800">Outros</h3>` + semCategoria.map(cardProduto).join('');
+  container.innerHTML = html;
 }
 
 function abrirModalSugestoesComProduto(produtoId) {
@@ -929,6 +946,7 @@ window.toggleSugestaoBebida = toggleSugestaoBebida;
 window.fecharModalSugestoes = fecharModalSugestoes;
 window.fecharModalTamanhos = fecharModalTamanhos;
 window.iconePadrao = iconePadrao;
+window.buscarProduto = buscarProduto;
 window.avisarLojaWhatsApp = avisarLojaWhatsApp;
 window.confirmarAdicaoComSugestoes = confirmarAdicaoComSugestoes;
 window.abrirModalSugestoesComProduto = abrirModalSugestoesComProduto;

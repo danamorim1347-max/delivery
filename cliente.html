@@ -55,6 +55,16 @@
             </div>
         </header>
 
+        <div class="px-4 -mt-6 relative z-30">
+            <div class="bg-white rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between text-center">
+                <div class="flex-1"><div class="text-[10px] text-gray-400 font-semibold">⏱️ ENTREGA</div><div class="text-sm font-bold text-gray-800" id="info-tempo">30–45 min</div></div>
+                <div class="w-px h-8 bg-gray-100"></div>
+                <div class="flex-1"><div class="text-[10px] text-gray-400 font-semibold">🛵 TAXA</div><div class="text-sm font-bold text-gray-800" id="info-taxa">a calcular</div></div>
+                <div class="w-px h-8 bg-gray-100"></div>
+                <div class="flex-1"><div class="text-[10px] text-gray-400 font-semibold">🧾 MÍNIMO</div><div class="text-sm font-bold text-gray-800" id="info-minimo">R$ 35,00</div></div>
+            </div>
+        </div>
+
         <!-- Carrossel de Destaques -->
         <div id="carrossel-container" class="px-4 mt-3 hidden">
             <div class="flex justify-between items-center mb-2"><h3 class="text-sm font-bold text-gray-700">⭐ Destaques</h3><span class="text-xs text-gray-400">Deslize →</span></div>
@@ -71,7 +81,10 @@
             <button onclick="abrirMontador()" class="w-full bg-gray-900 text-white py-4 rounded-2xl font-bold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition"><i class="fas fa-magic"></i> Montar seu pedido</button>
         </div>
 
-        <div class="w-full mt-4 overflow-x-auto no-scrollbar px-4"><div id="categorias-lista" class="flex gap-2 pb-2"></div></div>
+        <div class="sticky top-0 z-40 bg-gray-100/95 backdrop-blur pt-3 pb-1 mt-2">
+            <div class="px-4"><div class="relative"><i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i><input id="busca-produto" type="text" placeholder="Buscar no cardápio..." oninput="buscarProduto(this.value)" class="w-full bg-white rounded-full py-3 pl-11 pr-4 text-sm shadow-sm outline-none focus:ring-2 focus:ring-red-500"></div></div>
+            <div class="w-full mt-3 overflow-x-auto no-scrollbar px-4"><div id="categorias-lista" class="flex gap-2 pb-2"></div></div>
+        </div>
 
         <main class="w-full mt-3"><div id="produtos-lista" class="w-full space-y-3 pb-4"></div></main>
 
