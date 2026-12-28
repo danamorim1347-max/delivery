@@ -638,12 +638,12 @@ function renderSugestoesCarrinho() {
     if (!secao || !container || carrinho.length === 0) { if (secao) secao.classList.add('hidden'); return; }
     const nomesNoCarrinho = carrinho.map(i => i.nome);
     const catsSugeridas = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
-    let sugestoes = produtos.filter(p => p.disponivel !== false && !nomesNoCarrinho.some(n => n.startsWith(p.nome)) && (catsSugeridas.includes(p.categoria_id) || p.destaque === true));
+    let sugestoes = produtos.filter(p => p.disponivel !== false && p.sugestao === true && !nomesNoCarrinho.some(n => n.startsWith(p.nome)));
     sugestoes = sugestoes.slice(0, 10);
     if (!sugestoes.length) { secao.classList.add('hidden'); return; }
     secao.classList.remove('hidden');
     container.innerHTML = sugestoes.map(p => `
-        <div class="shrink-0 w-32 bg-gray-50 rounded-2xl p-3 text-center">
+        <div class="shrink-0 w-32 bg-gradient-to-b from-red-50 to-gray-50 border border-red-100 rounded-2xl p-3 text-center sugestao-animada">
             <img src="${p.imagem_url || iconePadrao()}" class="w-full h-20 rounded-xl object-cover mb-2" onerror="this.onerror=null;this.src=iconePadrao()">
             <div class="text-xs font-bold text-gray-800 leading-tight h-8 overflow-hidden">${p.nome}</div>
             <div class="text-sm font-extrabold text-red-600 my-1">R$ ${(p.preco || 0).toFixed(2).replace('.', ',')}</div>
@@ -742,6 +742,16 @@ function obterLocalizacao() {
       btn.classList.remove('btn-localizacao-obrigatoria', 'bg-blue-600');
       btn.classList.add('bg-green-600');
       btn.innerHTML = '✅ Localização obtida';
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latCliente}&lon=${lngCliente}`)
+        .then(r => r.json())
+        .then(d => {
+            const a = d.address || {};
+            const rua = [a.road, a.house_number].filter(Boolean).join(', ');
+            const bairro = a.suburb || a.neighbourhood || a.city_district || '';
+            const cidade = a.city || a.town || a.village || '';
+            const endereco = [rua, bairro, cidade].filter(Boolean).join(' - ');
+            if (endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = endereco;
+        }).catch(() => {});
       btn.disabled = false;
       calcularTotalCheckout();
   }, (error) => {

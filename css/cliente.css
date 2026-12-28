@@ -78,3 +78,14 @@
 #carrossel-destaques::-webkit-scrollbar { display: none; }
 #carrossel-destaques .carrossel-item { transition: transform 0.3s ease; }
 #carrossel-destaques .carrossel-item:active { transform: scale(0.97); }
+
+
+/* Sugestões chamando atenção do cliente */
+@keyframes sugestao-pulso {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, .25); }
+  50% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+.sugestao-animada { animation: sugestao-pulso 1.8s ease-in-out infinite; }
+.sugestao-animada:nth-child(2) { animation-delay: .3s; }
+.sugestao-animada:nth-child(3) { animation-delay: .6s; }
+.sugestao-animada:nth-child(4) { animation-delay: .9s; }
