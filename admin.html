@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <link rel="stylesheet" href="css/admin.css?v=32">
+    <link rel="stylesheet" href="css/admin.css?v=33">
 </head>
 <body class="bg-gray-100">
     <div id="initial-loading" class="fixed inset-0 bg-gray-100 flex items-center justify-center z-[10000]">
@@ -116,7 +116,7 @@
 
             <!-- Entregadores -->
             <div id="sec-relatorios" class="hidden space-y-4"><h2 class="text-xl font-bold text-gray-800">📈 Relatório de Vendas</h2><div class="flex gap-2"><button onclick="renderRelatorio(1)" id="rel-1" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white">Hoje</button><button onclick="renderRelatorio(7)" id="rel-7" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700">7 dias</button><button onclick="renderRelatorio(30)" id="rel-30" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700">30 dias</button></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="bg-white rounded-2xl p-5 shadow-sm text-center"><div class="text-xs text-gray-500 font-semibold">FATURAMENTO</div><div id="rel-faturamento" class="text-2xl font-bold text-green-600 mt-1">R$ 0,00</div></div><div class="bg-white rounded-2xl p-5 shadow-sm text-center"><div class="text-xs text-gray-500 font-semibold">PEDIDOS</div><div id="rel-pedidos" class="text-2xl font-bold text-gray-800 mt-1">0</div></div><div class="bg-white rounded-2xl p-5 shadow-sm text-center"><div class="text-xs text-gray-500 font-semibold">TICKET MÉDIO</div><div id="rel-ticket" class="text-2xl font-bold text-gray-800 mt-1">R$ 0,00</div></div></div><div class="bg-white rounded-2xl p-5 shadow-sm"><h3 class="font-bold text-gray-800 mb-2">🏆 Mais vendidos</h3><div id="rel-top-produtos"></div></div><div class="bg-white rounded-2xl p-5 shadow-sm"><h3 class="font-bold text-gray-800 mb-2">💳 Por forma de pagamento</h3><div id="rel-pagamentos"></div></div><div class="bg-white rounded-2xl p-5 shadow-sm"><h3 class="font-bold text-gray-800 mb-2">📅 Por dia</h3><div id="rel-por-dia"></div></div></div>
-            <div id="sec-entregadores" class="hidden space-y-4"><div class="flex justify-between items-center"><h2 class="text-xl font-bold text-gray-800">🛵 Entregadores</h2><button onclick="abrirModalEntregador()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition"><i class="fas fa-plus"></i> Novo Entregador</button></div><div id="lista-entregadores" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div></div>
+            <div id="sec-entregadores" class="hidden space-y-4"><div class="flex justify-between items-center"><h2 class="text-xl font-bold text-gray-800">🛵 Entregadores</h2><button onclick="abrirModalEntregador()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition"><i class="fas fa-plus"></i> Novo Entregador</button></div><div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3"><div class="flex-1"><div class="font-bold text-blue-900 text-sm">📱 App do Entregador</div><p class="text-xs text-blue-700">Envie este link pro entregador instalar o app e receber as entregas.</p><div id="link-app-entregador" class="text-xs text-blue-600 break-all mt-1"></div></div><div class="flex gap-2"><button onclick="copiarLinkEntregador()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Copiar link</button><button onclick="compartilharLinkEntregador()" class="bg-green-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Enviar</button></div></div><div id="lista-entregadores" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div></div>
 
             <!-- Promoções -->
             <div id="sec-promocoes" class="hidden space-y-4"><div class="flex justify-between items-center"><h2 class="text-xl font-bold text-gray-800">🔥 Promoções</h2><button onclick="abrirModalPromocao()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition"><i class="fas fa-plus"></i> Nova Promoção</button></div><div id="lista-promocoes" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
@@ -166,13 +166,13 @@
                 <h2 class="text-xl font-bold text-gray-800">Escolher Entregador</h2>
                 <button onclick="fecharModalSelecionarEntregador()" class="text-2xl text-gray-400">✕</button>
             </div>
-            <div class="p-5" id="lista-entregadores-selecao"></div>
+            <div class="p-5"><div id="lista-entregadores-selecao"></div><div id="opcoes-envio-entregador" class="hidden space-y-3"><p class="text-sm text-gray-500 text-center">Como enviar a entrega?</p><button onclick="enviarEntregaEscolhida('whatsapp')" class="w-full bg-green-600 text-white py-4 rounded-2xl font-bold">💬 Enviar no WhatsApp</button><button onclick="enviarEntregaEscolhida('app')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold">📱 Enviar no App do Entregador</button></div></div>
         </div>
     </div>
 
     <div id="print-pedido" class="hidden"></div>
 
-    <script type="module" src="js/admin.js?v=32"></script>
-    <script src="js/pwa.js?v=32"></script>
+    <script type="module" src="js/admin.js?v=33"></script>
+    <script src="js/pwa.js?v=33"></script>
 </body>
 </html>
