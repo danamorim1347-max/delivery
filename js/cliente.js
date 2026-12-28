@@ -406,11 +406,8 @@ function abrirSelecaoTamanhos(produtoId) {
   const produto = produtos.find(p => p.id === produtoId);
   if (!produto) return;
   
-  const tamanhos = produto.tamanhos || [
-      { nome: "Pequeno", preco: produto.preco * 0.7, disponivel: true },
-      { nome: "Médio", preco: produto.preco, disponivel: true },
-      { nome: "Grande", preco: produto.preco * 1.3, disponivel: true }
-  ];
+  const tamanhos = (produto.tamanhos || []).filter(t => t.preco > 0);
+  if (!tamanhos.length) { abrirModalSugestoes(produto); return; }
   
   const container = document.getElementById('tamanhos-conteudo');
   container.innerHTML = `
@@ -971,9 +968,7 @@ function abrirMontadorPizza() {
     <h3 class="font-bold text-lg">Monte sua Pizza 🍕</h3>
     <div><label class="text-sm font-semibold">Tamanho</label>
       <select id="montador-tamanho" class="w-full mt-1 p-3 border rounded-xl">
-        <option value="Pequena" data-preco="29.90">Pequena - R$ 29,90</option>
-        <option value="Média" data-preco="39.90" selected>Média - R$ 39,90</option>
-        <option value="Grande" data-preco="49.90">Grande - R$ 49,90</option>
+        ${(() => { const precos = sabores.flatMap(s => (s.tamanhos || []).filter(x => x.preco > 0)); const nomes = [...new Set(precos.map(x => x.nome))]; if (!nomes.length) return `<option value="Único" data-preco="${Math.min(...sabores.map(s => s.preco || 0)) || 0}">Tamanho único</option>`; return nomes.map((nome, i) => { const menor = Math.min(...precos.filter(x => x.nome === nome).map(x => x.preco)); return `<option value="${nome}" data-preco="${menor}" ${i === 1 ? 'selected' : ''}>${nome} - a partir de R$ ${menor.toFixed(2).replace('.', ',')}</option>`; }).join(''); })()}
       </select></div>
     <div><label class="text-sm font-semibold">Sabores (escolha 1 ou 2 para meio a meio)</label>
       <div class="mt-2 divide-y divide-gray-100">${sabores.length ? sabores.map(s => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${s.nome}</span><input type="checkbox" class="montador-sabor w-5 h-5 accent-red-600" value="${s.nome}"></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum sabor cadastrado ainda.</p>'}</div></div>
