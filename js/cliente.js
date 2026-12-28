@@ -686,7 +686,7 @@ function finalizarPedido() {
   if (total < pedidoMinimo) { mostrarToast(`Pedido mínimo: R$ ${pedidoMinimo.toFixed(2).replace('.',',')}`, 'error'); return; } 
   
   fecharCarrinho(); 
-  try { const salvo = JSON.parse(localStorage.getItem('md_cliente') || 'null'); if (salvo) { if (!document.getElementById('checkout-nome').value) document.getElementById('checkout-nome').value = salvo.nome || ''; if (!document.getElementById('checkout-whatsapp').value) document.getElementById('checkout-whatsapp').value = salvo.whatsapp || ''; if (salvo.endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = salvo.endereco; if (salvo.complemento) document.getElementById('checkout-complemento').value = salvo.complemento; if (salvo.pagamento) document.getElementById('checkout-pagamento').value = salvo.pagamento; } } catch(e) {}
+  try { const salvo = JSON.parse(localStorage.getItem('md_cliente') || 'null'); if (salvo) { if (!document.getElementById('checkout-nome').value) document.getElementById('checkout-nome').value = salvo.nome || ''; if (!document.getElementById('checkout-whatsapp').value) document.getElementById('checkout-whatsapp').value = salvo.whatsapp || ''; if (salvo.endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = salvo.endereco; if (salvo.numero) document.getElementById('checkout-numero').value = salvo.numero; if (salvo.complemento) document.getElementById('checkout-complemento').value = salvo.complemento; if (salvo.pagamento) document.getElementById('checkout-pagamento').value = salvo.pagamento; } } catch(e) {}
     document.getElementById('modal-checkout').classList.remove('hidden'); 
   document.getElementById('modal-checkout').classList.add('flex'); 
   const savedData = localStorage.getItem(`cliente_${estabelecimentoId}`); 
@@ -761,7 +761,7 @@ function obterLocalizacao() {
             const bairro = a.suburb || a.neighbourhood || a.city_district || '';
             const cidade = a.city || a.town || a.village || '';
             const endereco = [rua, bairro, cidade].filter(Boolean).join(' - ');
-            if (endereco) { document.getElementById('checkout-endereco').value = endereco; mostrarToast('Confira se o endereço está certo e ajuste o número se precisar', 'success'); }
+            const campoEndereco = document.getElementById('checkout-endereco'); if (endereco && !campoEndereco.value) { campoEndereco.value = endereco; mostrarToast('Confira a rua e coloque o número da casa', 'success'); } document.getElementById('checkout-numero').focus();
         }).catch(() => {});
       btn.disabled = false;
       calcularTotalCheckout();
@@ -790,7 +790,8 @@ async function enviarPedido() {
         whatsapp = whatsapp.substring(2);
     }
     
-    const endereco = modoConsumo === 'delivery' ? document.getElementById('checkout-endereco').value.trim() : modoConsumo; 
+    const numeroCasa = document.getElementById('checkout-numero').value.trim();
+    const endereco = modoConsumo === 'delivery' ? document.getElementById('checkout-endereco').value.trim() + (numeroCasa ? ', nº ' + numeroCasa : '') : modoConsumo; 
     const complemento = document.getElementById('checkout-complemento').value; 
     const pagamento = document.getElementById('checkout-pagamento').value; 
     const troco = document.getElementById('checkout-troco').value;
@@ -847,7 +848,7 @@ async function enviarPedido() {
         const docRef = await addDoc(collection(db, `pedidos_${estabelecimentoId}`), pedidoDados);
         console.log("Pedido salvo com ID:", docRef.id);
         try {
-            localStorage.setItem('md_cliente', JSON.stringify({ nome, whatsapp, endereco, complemento, pagamento }));
+            localStorage.setItem('md_cliente', JSON.stringify({ nome, whatsapp, endereco: document.getElementById('checkout-endereco').value.trim(), numero: numeroCasa, complemento, pagamento }));
             localStorage.setItem('md_ultimo_pedido_' + estabelecimentoId, JSON.stringify({ itens: carrinho.map(i => ({ nome: i.nome, preco: i.preco, quantidade: i.quantidade, imagem: i.imagem })) }));
         } catch(e) {}
         if (window.enviarPush) {
