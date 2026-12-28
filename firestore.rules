@@ -172,7 +172,7 @@ service cloud.firestore {
 
       // Cardápio público: produtos, categorias, promoções e cupons
       // (o cliente valida o cupom na tela de finalizar pedido).
-      allow get, list: if ehColecao('produtos|categorias|promocoes|cupons');
+      allow get, list: if ehColecao('produtos|categorias|promocoes|cupons|push_loja');
 
       // Pedido: cliente cria sem login e acompanha pelo ID do pedido;
       // listar, mudar status e excluir é só da loja/Super Admin.
@@ -194,7 +194,7 @@ service cloud.firestore {
       allow get, list: if ehColecao('entregadores')
         && podeGerenciar(estIdDaColecao());
       allow create, update, delete:
-        if ehColecao('produtos|categorias|promocoes|cupons|entregadores')
+        if ehColecao('produtos|categorias|promocoes|cupons|entregadores|push_loja')
         && podeGerenciar(estIdDaColecao());
     }
 

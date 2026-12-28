@@ -410,6 +410,10 @@ function avisarPedidoNovo(pedido) {
 async function ativarAvisosPedidos() {
     tocarAlertaPedido();
     if (window.pedirPermissaoNotificacao) await pedirPermissaoNotificacao();
+    if (window.assinarPush) {
+        const sub = await assinarPush().catch(() => null);
+        if (sub) await setDoc(doc(db, `push_loja_${estabelecimentoId}`, btoa(sub.endpoint).replace(/[^a-zA-Z0-9]/g, '').slice(-40)), { subscription: sub, updated_at: new Date().getTime() });
+    }
     mostrarToast('🔔 Avisos de pedido novo ativados', 'success');
 }
 async function iniciarListenerPedidos() { if (pedidosListener) pedidosListener(); const q = query(collection(db, `pedidos_${estabelecimentoId}`), orderBy("created_at", "desc")); pedidosListener = onSnapshot(q, (snapshot) => { const novos = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); if (pedidosConhecidos) { novos.filter(p => p.status === 'Novo' && !pedidosConhecidos.has(p.id)).forEach(avisarPedidoNovo); } pedidosConhecidos = new Set(novos.map(p => p.id)); pedidos = novos; renderPedidos(); atualizarDashboard(); }); }
@@ -440,7 +444,15 @@ function imprimirPedido(id) {
     printWindow.print();
 }
 
-async function atualizarStatusPedido(id, status) { await updateDoc(doc(db, `pedidos_${estabelecimentoId}`, id), { status, updated_at: new Date().getTime() }); mostrarToast(`Status atualizado para ${status}`, 'success'); }
+async function atualizarStatusPedido(id, status) {
+    await updateDoc(doc(db, `pedidos_${estabelecimentoId}`, id), { status, updated_at: new Date().getTime() });
+    mostrarToast(`Status atualizado para ${status}`, 'success');
+    const pedido = pedidos.find(p => p.id === id);
+    if (pedido?.push_cliente && window.enviarPush) {
+        const textos = { 'Preparando': '🔪 Seu pedido está sendo preparado!', 'Pronto': '✅ Seu pedido está pronto!', 'Entregue': '🎉 Pedido entregue. Obrigado!', 'Cancelado': '❌ Seu pedido foi cancelado.' };
+        if (textos[status]) enviarPush([pedido.push_cliente], textos[status], estabelecimento?.nome || 'MultiDelivery', `cliente.html?est=${estabelecimentoId}&pedido=${id}`);
+    }
+}
 
 async function verDetalhesPedido(id) { 
     const pedido = pedidos.find(p => p.id === id); 
