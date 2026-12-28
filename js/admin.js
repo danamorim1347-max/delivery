@@ -228,7 +228,16 @@ async function finalizarCadastro() {
         await updateDoc(estRef, { admin_uid: user.uid, admin_email: email, admin_nome: nome, admin_whatsapp: whatsapp, data_cadastro_admin: new Date().getTime(), status: 'ativo' });
         const configRef = doc(db, "configuracoes_estabelecimento", estabelecimentoId);
         await setDoc(configRef, { nome_estabelecimento: estabelecimento.nome, tipo_estabelecimento: estabelecimento.tipo, whatsapp: whatsapp, pedido_minimo: 35, taxa_base: 6, preco_km: 2.5, loja_aberta: true, status_loja: 'aberta', pedidos_pausados: false, montador_ativado: true, tamanhos_ativados: true, criado_em: new Date().getTime() }, { merge: true });
-        const catsPadrao = [{ nome: "Destaques", ordem: 1 }, { nome: "Principais", ordem: 2 }, { nome: "Bebidas", ordem: 3 }, { nome: "Sobremesas", ordem: 4 }];
+        const categoriasPorTipo = {
+            pizzaria: ["Destaques", "Pizzas Salgadas", "Pizzas Doces", "Esfihas", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            hamburgueria: ["Destaques", "Hambúrgueres", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
+            acai: ["Destaques", "Açaí", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            restaurante: ["Destaques", "Pratos Principais", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
+            sorveteria: ["Destaques", "Sorvetes", "Picolés", "Adicionais", "Bebidas"],
+            padaria: ["Destaques", "Pães", "Salgados", "Doces", "Adicionais", "Bebidas"],
+            outro: ["Destaques", "Principais", "Combos", "Adicionais", "Bebidas", "Sobremesas"]
+        };
+        const catsPadrao = (categoriasPorTipo[estabelecimento.tipo] || categoriasPorTipo.outro).map((nome, i) => ({ nome, ordem: i + 1 }));
         for (const cat of catsPadrao) await addDoc(collection(db, `categorias_${estabelecimentoId}`), { ...cat, estabelecimento_id: estabelecimentoId, created_at: new Date().getTime() });
         mostrarToast("Cadastro realizado!", 'success'); setTimeout(() => location.reload(), 1500);
     } catch (error) { errorDiv.textContent = error.message; errorDiv.classList.remove('hidden'); }
