@@ -172,7 +172,7 @@ function atualizarStatusBadge(status) {
     }
 }
 
-async function alterarStatusLoja(novoStatus) { if (novoStatus === 'pausada') { pendingStatus = novoStatus; document.getElementById('modal-pausa').classList.remove('hidden'); } else { await aplicarStatusLoja(novoStatus); } }
+async function alterarStatusLoja(novoStatus) { if (novoStatus === 'fechada' && !confirm('Tem certeza que quer FECHAR a loja?\n\nOs clientes não vão conseguir fazer pedidos.')) return; if (novoStatus === 'pausada') { pendingStatus = novoStatus; document.getElementById('modal-pausa').classList.remove('hidden'); } else { await aplicarStatusLoja(novoStatus); } }
 function fecharModalPausa() { document.getElementById('modal-pausa').classList.add('hidden'); pendingStatus = null; }
 async function confirmarPausa() { document.getElementById('modal-pausa').classList.add('hidden'); if (pendingStatus) { await aplicarStatusLoja(pendingStatus); pendingStatus = null; } }
 async function aplicarStatusLoja(novoStatus) { try { const configRef = doc(db, "configuracoes_estabelecimento", estabelecimentoId); await updateDoc(configRef, { status_loja: novoStatus, loja_aberta: novoStatus === 'aberta', pedidos_pausados: novoStatus === 'pausada', updated_at: new Date().getTime() }); configLocal.status_loja = novoStatus; atualizarStatusBadge(novoStatus); mostrarToast(`Loja ${novoStatus === 'aberta' ? 'Aberta' : (novoStatus === 'pausada' ? 'Pausada' : 'Fechada')}`, 'success'); } catch (error) { mostrarToast("Erro ao alterar status!", 'error'); } }
