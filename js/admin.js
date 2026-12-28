@@ -2,6 +2,14 @@ import { db, auth, urlDoSistema } from "./firebase-config.js";
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
+function iconePadrao() {
+  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', sorveteria: '🍦', padaria: '🥖', outro: '📦' };
+  const emoji = icones[estabelecimento?.tipo] || '🍽️';
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='100%' height='100%' fill='%23fef2f2'/><text x='50%' y='55%' font-size='180' text-anchor='middle'>${emoji}</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/%2523/g, '%23');
+}
+
+
 // db/auth/storage vêm de js/firebase-config.js (configuração única)
 
 // ==================== UPLOAD DE IMAGEM ====================
@@ -205,8 +213,15 @@ async function finalizarCadastro() {
     if (senha !== confirmar) { errorDiv.textContent = "As senhas não coincidem!"; errorDiv.classList.remove('hidden'); return; }
     if (senha.length < 6) { errorDiv.textContent = "Mínimo 6 caracteres!"; errorDiv.classList.remove('hidden'); return; }
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
-        const user = userCredential.user;
+        let user;
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
+            user = userCredential.user;
+        } catch (e) {
+            if (e.code !== 'auth/email-already-in-use') throw e;
+            const login = await signInWithEmailAndPassword(auth, email, senha);
+            user = login.user;
+        }
         const estRef = doc(db, "estabelecimentos", estabelecimentoId);
         await updateDoc(estRef, { admin_uid: user.uid, admin_email: email, admin_nome: nome, admin_whatsapp: whatsapp, data_cadastro_admin: new Date().getTime(), status: 'ativo' });
         const configRef = doc(db, "configuracoes_estabelecimento", estabelecimentoId);
@@ -328,7 +343,7 @@ function abrirModalPromocao() { document.getElementById('promocao-id').value = '
 function fecharModalPromocao() { document.getElementById('modal-promocao').classList.add('hidden'); }
 
 async function carregarConfiguracoes() {
-    try { const docRef = doc(db, "configuracoes_estabelecimento", estabelecimentoId); const snap = await getDoc(docRef); if (snap.exists()) { const c = snap.data(); document.getElementById('config-nome').value = c.nome_estabelecimento || estabelecimento?.nome; document.getElementById('config-tipo').value = c.tipo_estabelecimento || estabelecimento?.tipo; document.getElementById('config-whatsapp').value = c.whatsapp || ''; document.getElementById('config-logo').value = c.logo_url || ''; document.getElementById('config-endereco').value = c.endereco || ''; document.getElementById('config-minimo').value = c.pedido_minimo || 35; document.getElementById('config-taxa-base').value = c.taxa_base || 6; document.getElementById('config-preco-km').value = c.preco_km || 2.5; document.getElementById('config-montador-ativado').checked = c.montador_ativado !== false; document.getElementById('config-tamanhos-ativados').checked = c.tamanhos_ativados !== false; configLocal.montador_ativado = c.montador_ativado !== false; configLocal.tamanhos_ativados = c.tamanhos_ativados !== false; configLocal.status_loja = c.status_loja || (c.loja_aberta !== false ? 'aberta' : 'fechada'); atualizarStatusBadge(configLocal.status_loja); if (c.logo_url) document.getElementById('admin-logo').src = c.logo_url; if (c.lat && c.lng) { document.getElementById('coords-info').innerHTML = `📍 Local: Lat ${c.lat}, Lng ${c.lng}`; document.getElementById('coords-info').classList.remove('hidden'); } } } catch (error) { console.error("Erro:", error); }
+    try { const docRef = doc(db, "configuracoes_estabelecimento", estabelecimentoId); const snap = await getDoc(docRef); if (snap.exists()) { const c = snap.data(); document.getElementById('config-nome').value = c.nome_estabelecimento || estabelecimento?.nome; document.getElementById('config-tipo').value = c.tipo_estabelecimento || estabelecimento?.tipo; document.getElementById('config-whatsapp').value = c.whatsapp || ''; document.getElementById('config-logo').value = c.logo_url || ''; document.getElementById('config-endereco').value = c.endereco || ''; document.getElementById('config-minimo').value = c.pedido_minimo || 35; document.getElementById('config-taxa-base').value = c.taxa_base || 6; document.getElementById('config-preco-km').value = c.preco_km || 2.5; document.getElementById('config-montador-ativado').checked = c.montador_ativado !== false; document.getElementById('config-tamanhos-ativados').checked = c.tamanhos_ativados !== false; configLocal.montador_ativado = c.montador_ativado !== false; configLocal.tamanhos_ativados = c.tamanhos_ativados !== false; configLocal.status_loja = c.status_loja || (c.loja_aberta !== false ? 'aberta' : 'fechada'); atualizarStatusBadge(configLocal.status_loja); document.getElementById('admin-logo').src = c.logo_url || iconePadrao(); if (c.lat && c.lng) { document.getElementById('coords-info').innerHTML = `📍 Local: Lat ${c.lat}, Lng ${c.lng}`; document.getElementById('coords-info').classList.remove('hidden'); } } } catch (error) { console.error("Erro:", error); }
 }
 
 async function salvarConfiguracoes() {
@@ -347,7 +362,7 @@ function renderProdutos() {
     filtrados = filtrados.filter(p => p.disponivel !== false);
     const container = document.getElementById('lista-produtos');
     if (filtrados.length === 0) { container.innerHTML = '<div class="text-center py-10 text-gray-500">Nenhum produto</div>'; return; }
-    container.innerHTML = filtrados.map(produto => { const cat = categorias.find(c => c.id === produto.categoria_id); return `<div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition w-full ${produto.destaque ? 'produto-destaque' : ''}"><div class="flex flex-col sm:flex-row"><img src="${produto.imagem_url || 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png'}" class="w-full sm:w-28 h-36 sm:h-28 object-cover" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3075/3075977.png'"><div class="p-4 flex-1"><div class="flex justify-between items-start flex-wrap gap-2"><div><h3 class="font-bold text-gray-800">${produto.nome}</h3>${produto.destaque ? '<span class="badge-destaque ml-2">⭐ Destaque</span>' : ''}</div><span class="text-red-600 font-bold">R$ ${(produto.preco || 0).toFixed(2).replace('.',',')}</span></div><p class="text-sm text-gray-500 mt-1">${produto.descricao || ''}</p><div class="flex justify-between items-center mt-3 flex-wrap gap-2"><span class="text-xs bg-gray-100 px-2 py-1 rounded-full">${cat?.nome || 'Sem cat'}</span><div class="flex gap-2"><button onclick="toggleDestaque('${produto.id}', ${produto.destaque === true})" class="text-yellow-500 hover:text-yellow-700 p-2"><i class="fas fa-star"></i></button><button onclick="editarProduto('${produto.id}')" class="text-blue-500 hover:text-blue-700 p-2"><i class="fas fa-edit"></i></button><button onclick="excluirProduto('${produto.id}')" class="text-red-500 hover:text-red-700 p-2"><i class="fas fa-trash"></i></button></div></div></div></div></div>`; }).join('');
+    container.innerHTML = filtrados.map(produto => { const cat = categorias.find(c => c.id === produto.categoria_id); return `<div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition w-full ${produto.destaque ? 'produto-destaque' : ''}"><div class="flex flex-col sm:flex-row"><img src="${produto.imagem_url || iconePadrao()}" class="w-full sm:w-28 h-36 sm:h-28 object-cover" onerror="this.onerror=null;this.src=iconePadrao()"><div class="p-4 flex-1"><div class="flex justify-between items-start flex-wrap gap-2"><div><h3 class="font-bold text-gray-800">${produto.nome}</h3>${produto.destaque ? '<span class="badge-destaque ml-2">⭐ Destaque</span>' : ''}</div><span class="text-red-600 font-bold">R$ ${(produto.preco || 0).toFixed(2).replace('.',',')}</span></div><p class="text-sm text-gray-500 mt-1">${produto.descricao || ''}</p><div class="flex justify-between items-center mt-3 flex-wrap gap-2"><span class="text-xs bg-gray-100 px-2 py-1 rounded-full">${cat?.nome || 'Sem cat'}</span><div class="flex gap-2"><button onclick="toggleDestaque('${produto.id}', ${produto.destaque === true})" class="text-yellow-500 hover:text-yellow-700 p-2"><i class="fas fa-star"></i></button><button onclick="editarProduto('${produto.id}')" class="text-blue-500 hover:text-blue-700 p-2"><i class="fas fa-edit"></i></button><button onclick="excluirProduto('${produto.id}')" class="text-red-500 hover:text-red-700 p-2"><i class="fas fa-trash"></i></button></div></div></div></div></div>`; }).join('');
 }
 
 async function toggleDestaque(id, atual) { await updateDoc(doc(db, `produtos_${estabelecimentoId}`, id), { destaque: !atual }); await carregarProdutos(); mostrarToast(atual ? '⭐ Removido dos destaques' : '⭐ Adicionado aos destaques!', 'success'); }
@@ -356,7 +371,7 @@ function renderCarrosselDestaques() {
     const destaques = produtos.filter(p => p.destaque === true && p.disponivel !== false);
     const container = document.getElementById('carrossel-destaques');
     if (destaques.length === 0) { container.innerHTML = '<div class="text-center py-8 text-gray-400 w-full">Nenhum produto em destaque</div>'; return; }
-    container.innerHTML = destaques.map(p => `<div class="carrossel-item bg-white rounded-xl shadow-sm p-3"><img src="${p.imagem_url || 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png'}" class="w-full h-28 object-cover rounded-lg mb-2"><h4 class="font-bold text-sm">${p.nome}</h4><div class="flex justify-between items-center mt-2"><span class="text-red-600 font-bold text-sm">R$ ${(p.preco || 0).toFixed(2).replace('.',',')}</span><button onclick="abrirModalProdutoEditar('${p.id}')" class="text-xs bg-gray-100 px-2 py-1 rounded">Editar</button></div></div>`).join('');
+    container.innerHTML = destaques.map(p => `<div class="carrossel-item bg-white rounded-xl shadow-sm p-3"><img src="${p.imagem_url || iconePadrao()}" class="w-full h-28 object-cover rounded-lg mb-2"><h4 class="font-bold text-sm">${p.nome}</h4><div class="flex justify-between items-center mt-2"><span class="text-red-600 font-bold text-sm">R$ ${(p.preco || 0).toFixed(2).replace('.',',')}</span><button onclick="abrirModalProdutoEditar('${p.id}')" class="text-xs bg-gray-100 px-2 py-1 rounded">Editar</button></div></div>`).join('');
 }
 
 function abrirModalProdutoEditar(id) { editarProduto(id); }
