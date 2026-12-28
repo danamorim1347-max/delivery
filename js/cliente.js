@@ -686,7 +686,7 @@ function finalizarPedido() {
   if (total < pedidoMinimo) { mostrarToast(`Pedido mínimo: R$ ${pedidoMinimo.toFixed(2).replace('.',',')}`, 'error'); return; } 
   
   fecharCarrinho(); 
-  try { const salvo = JSON.parse(localStorage.getItem('md_cliente') || 'null'); if (salvo) { if (!document.getElementById('checkout-nome').value) document.getElementById('checkout-nome').value = salvo.nome || ''; if (!document.getElementById('checkout-whatsapp').value) document.getElementById('checkout-whatsapp').value = salvo.whatsapp || ''; if (salvo.endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = salvo.endereco; } } catch(e) {}
+  try { const salvo = JSON.parse(localStorage.getItem('md_cliente') || 'null'); if (salvo) { if (!document.getElementById('checkout-nome').value) document.getElementById('checkout-nome').value = salvo.nome || ''; if (!document.getElementById('checkout-whatsapp').value) document.getElementById('checkout-whatsapp').value = salvo.whatsapp || ''; if (salvo.endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = salvo.endereco; if (salvo.complemento) document.getElementById('checkout-complemento').value = salvo.complemento; if (salvo.pagamento) document.getElementById('checkout-pagamento').value = salvo.pagamento; } } catch(e) {}
     document.getElementById('modal-checkout').classList.remove('hidden'); 
   document.getElementById('modal-checkout').classList.add('flex'); 
   const savedData = localStorage.getItem(`cliente_${estabelecimentoId}`); 
@@ -695,6 +695,7 @@ function finalizarPedido() {
   calcularTotalCheckout(); 
   descontoCupom = 0; cupomAplicado = null;
   localizacaoObtida = false;
+  setTimeout(() => { if (!localizacaoObtida) obterLocalizacao(); }, 400);
   document.getElementById('localizacao-status').classList.add('hidden');
   document.getElementById('desconto-row').classList.add('hidden');
   document.getElementById('cupom-desconto-info').classList.add('hidden');
@@ -712,6 +713,7 @@ function setModoConsumo(modo) {
   if (modo === 'delivery') {
       enderecoGroup.classList.remove('hidden');
       localizacaoObtida = false;
+  setTimeout(() => { if (!localizacaoObtida) obterLocalizacao(); }, 400);
       document.getElementById('localizacao-status').classList.remove('hidden');
       document.getElementById('btn-localizacao').classList.add('btn-localizacao-obrigatoria');
   } else { 
@@ -845,7 +847,7 @@ async function enviarPedido() {
         const docRef = await addDoc(collection(db, `pedidos_${estabelecimentoId}`), pedidoDados);
         console.log("Pedido salvo com ID:", docRef.id);
         try {
-            localStorage.setItem('md_cliente', JSON.stringify({ nome, whatsapp, endereco }));
+            localStorage.setItem('md_cliente', JSON.stringify({ nome, whatsapp, endereco, complemento, pagamento }));
             localStorage.setItem('md_ultimo_pedido_' + estabelecimentoId, JSON.stringify({ itens: carrinho.map(i => ({ nome: i.nome, preco: i.preco, quantidade: i.quantidade, imagem: i.imagem })) }));
         } catch(e) {}
         if (window.enviarPush) {
