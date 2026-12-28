@@ -289,7 +289,7 @@
                   preview.classList.remove('hidden');
                   mostrarToast("Imagem enviada com sucesso!", 'success');
               } else {
-                  mostrarToast("Erro ao enviar imagem! Verifique sua chave da API ImgBB.", 'error');
+                  mostrarToast("Erro ao enviar imagem! Tente novamente.", 'error');
                   uploadArea.innerHTML = originalHTML;
               }
           } catch(e) { 
@@ -335,7 +335,7 @@
                   preview.classList.remove('hidden');
                   mostrarToast("Imagem enviada com sucesso!", 'success');
               } else {
-                  mostrarToast("Erro ao enviar imagem! Verifique sua chave da API ImgBB.", 'error');
+                  mostrarToast("Erro ao enviar imagem! Tente novamente.", 'error');
                   uploadArea.innerHTML = originalHTML;
               }
           } catch(e) { 
