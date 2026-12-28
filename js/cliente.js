@@ -339,7 +339,7 @@ function renderCategorias() {
   const container = document.getElementById('categorias-lista');
   let html = favoritos().length ? `<button onclick="filtrarCategoria('favoritos')" id="cat-favoritos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'favoritos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">❤️ Favoritos</button>` : '';
   html += `<button onclick="filtrarCategoria('todos')"  id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
-  categorias.forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
+  categorias.filter(c => !/adicional|extra|complemento|turbine/i.test(c.nome)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
   container.innerHTML = html;
 }
 
@@ -361,7 +361,7 @@ function cardProduto(produto) {
   const clique = esgotado ? '' : `onclick="${temTamanhos ? `abrirSelecaoTamanhos('${produto.id}')` : `abrirModalSugestoesComProduto('${produto.id}')`}"`;
   return `<div class="bg-white rounded-3xl p-4 shadow-sm flex gap-4 product-card mx-4 ${esgotado ? 'opacity-60' : 'active:scale-[0.98] transition cursor-pointer'}" ${clique}>
       <div class="flex-1 min-w-0">
-          <h3 class="font-bold text-gray-800 leading-tight">${produto.nome} ${produto.destaque ? '<span class="badge-destaque">⭐ Destaque</span>' : ''}</h3>
+          <h3 class="font-bold text-gray-800 leading-tight">${produto.nome}</h3>
           <p class="text-xs text-gray-500 mt-1 line-clamp-2">${produto.descricao || ''}</p>
           <div class="flex items-center justify-between mt-3">
               <span>${produto.preco_original && produto.preco_original > produto.preco ? `<span class="text-xs line-through text-gray-400 mr-1">R$ ${produto.preco_original.toFixed(2).replace('.', ',')}</span>` : ''}<span class="font-extrabold text-red-600">${precoDisplay}</span></span>
@@ -370,13 +370,16 @@ function cardProduto(produto) {
       </div>
       <div class="relative shrink-0">
           <img src="${produto.imagem_url || iconePadrao()}" class="w-24 h-24 rounded-2xl object-cover ${esgotado ? 'grayscale' : ''}" onerror="this.onerror=null;this.src=iconePadrao()">
-          <button onclick="toggleFavorito(event, '${produto.id}')" class="absolute -top-2 -right-2 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center text-base">${favoritos().includes(produto.id) ? '❤️' : '🤍'}</button>
+          <button onclick="toggleFavorito(event, '${produto.id}')" class="absolute top-1.5 right-1.5 w-7 h-7 bg-white/90 rounded-full shadow flex items-center justify-center text-sm">${favoritos().includes(produto.id) ? '❤️' : '🤍'}</button>
       </div>
   </div>`;
 }
 
+function ehCategoriaAdicionais(cat) { return /adicional|extra|complemento|turbine/i.test(cat?.nome || ''); }
 function renderProdutos() {
-  let filtrados = categoriaAtual === 'todos' ? produtos : categoriaAtual === 'favoritos' ? produtos.filter(p => favoritos().includes(p.id)) : produtos.filter(p => p.categoria_id === categoriaAtual);
+  const idsAdicionais = categorias.filter(ehCategoriaAdicionais).map(c => c.id);
+  produtos = produtos; // mantém lista completa para a tela do produto
+  let filtrados = categoriaAtual === 'todos' ? produtos.filter(p => !idsAdicionais.includes(p.categoria_id)) : categoriaAtual === 'favoritos' ? produtos.filter(p => favoritos().includes(p.id) && !idsAdicionais.includes(p.categoria_id)) : produtos.filter(p => p.categoria_id === categoriaAtual);
   if (termoBusca) filtrados = filtrados.filter(p => (p.nome + ' ' + (p.descricao || '')).toLowerCase().includes(termoBusca));
   const container = document.getElementById('produtos-lista');
   if (filtrados.length === 0) { container.innerHTML = '<div class="text-center py-10 text-gray-500 px-4">Nenhum produto encontrado</div>'; return; }
