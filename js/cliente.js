@@ -359,7 +359,7 @@ function cardProduto(produto) {
   const esgotado = produto.disponivel === false;
   const temTamanhos = config.tamanhos_ativados !== false && (produto.tamanhos && produto.tamanhos.length > 0);
   const precoDisplay = temTamanhos ? 'A partir de' : `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
-  const clique = esgotado ? '' : `onclick="${temTamanhos ? `abrirSelecaoTamanhos('${produto.id}')` : `abrirModalSugestoesComProduto('${produto.id}')`}"`;
+  const clique = esgotado ? '' : `onclick="abrirModalSugestoesComProduto('${produto.id}')"`;
   return `<div class="bg-white rounded-3xl p-4 shadow-sm flex gap-4 product-card mx-4 ${esgotado ? 'opacity-60' : 'active:scale-[0.98] transition cursor-pointer'}" ${clique}>
       <div class="flex-1 min-w-0">
           <h3 class="font-bold text-gray-800 leading-tight">${produto.nome}</h3>
@@ -449,6 +449,8 @@ function fecharModalTamanhos() {
 // ==================== FUNÇÕES DE SUGESTÕES ====================
 
 let quantidadeProduto = 1;
+let tamanhoSelecionado = null;
+window.selecionarTamanhoProduto = function(nome, preco, el) { tamanhoSelecionado = { nome, preco }; document.querySelectorAll('.tamanho-opcao').forEach(o => o.classList.remove('border-red-500', 'bg-red-50')); el.classList.add('border-red-500', 'bg-red-50'); document.getElementById('produto-preco').innerText = `R$ ${preco.toFixed(2).replace('.', ',')}`; atualizarPrecoSugestoes(); };
 window.mudarQuantidadeProduto = function(delta) {
     quantidadeProduto = Math.max(1, quantidadeProduto + delta);
     document.getElementById('produto-quantidade').innerText = quantidadeProduto;
@@ -467,6 +469,15 @@ function abrirModalSugestoes(produto) {
     document.getElementById('produto-preco').innerText = `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
     
     document.getElementById('sugestao-titulo-produto').innerText = produto.nome;
+    const tamanhosProduto = (produto.tamanhos || []).filter(x => x.preco > 0);
+    tamanhoSelecionado = tamanhosProduto[0] || null;
+    if (tamanhosProduto.length) {
+        document.getElementById('produto-preco').innerText = `R$ ${tamanhosProduto[0].preco.toFixed(2).replace('.', ',')}`;
+        document.getElementById('lista-tamanhos').innerHTML = tamanhosProduto.map((x, i) => `<button onclick="selecionarTamanhoProduto('${x.nome}', ${x.preco}, this)" class="tamanho-opcao w-full p-4 rounded-2xl border-2 ${i === 0 ? 'border-red-500 bg-red-50' : 'border-gray-100 bg-gray-50'} flex justify-between items-center transition active:scale-[0.98]"><span class="font-semibold text-gray-800">${x.nome}</span><span class="font-extrabold text-red-600">R$ ${x.preco.toFixed(2).replace('.', ',')}</span></button>`).join('');
+        document.getElementById('secao-tamanhos').classList.remove('hidden');
+    } else {
+        document.getElementById('secao-tamanhos').classList.add('hidden');
+    }
     
     const catsAdicionais = categorias.filter(c => /adiciona|extra|complemento|turbine/i.test(c.nome)).map(c => c.id);
     const listaAdicionais = produtos.filter(p =>
@@ -544,7 +555,7 @@ window.toggleSugestaoBebida = function(el, id, preco) {
 }
 
 function atualizarPrecoSugestoes() {
-    let total = produtoBaseSendoAdicionado.preco;
+    let total = tamanhoSelecionado ? tamanhoSelecionado.preco : produtoBaseSendoAdicionado.preco;
     adicionaisSelecionados.forEach(a => total += a.preco);
     total *= quantidadeProduto;
     bebidasSelecionadas.forEach(b => total += b.preco);
@@ -553,8 +564,8 @@ function atualizarPrecoSugestoes() {
 }
 
 function confirmarAdicaoComSugestoes() {
-    let nomeFinal = produtoBaseSendoAdicionado.nome;
-    let precoFinal = produtoBaseSendoAdicionado.preco;
+    let nomeFinal = produtoBaseSendoAdicionado.nome + (tamanhoSelecionado ? ` (${tamanhoSelecionado.nome})` : '');
+    let precoFinal = tamanhoSelecionado ? tamanhoSelecionado.preco : produtoBaseSendoAdicionado.preco;
     
     if(adicionaisSelecionados.length > 0) {
         const nomesAdicionais = adicionaisSelecionados.map(a => a.nome).join(', ');
