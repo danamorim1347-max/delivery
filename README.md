@@ -12,6 +12,18 @@ pedidos, e o cliente pede pelo cardápio online da loja.
 | `admin.html?est=<id>` | Proprietário da loja | Pedidos em tempo real, cardápio, categorias, cupons, promoções, entregadores e configurações |
 | `cliente.html?est=<id>` | Cliente | Cardápio, carrinho, cupom, checkout com localização/frete, montador de pizza/hambúrguer e acompanhamento do pedido |
 
+## Estrutura
+
+```
+index.html          Super Admin
+admin.html          Painel da loja
+cliente.html        Cardápio do cliente
+css/                super-admin.css · admin.css · cliente.css
+js/                 super-admin.js · admin.js · cliente.js · firebase-config.js
+firestore.rules     Regras do banco
+storage.rules       Regras do Storage (se ativar o plano Blaze)
+```
+
 ## Como funciona
 
 - HTML + Tailwind (CDN), sem etapa de build: é só publicar os arquivos
