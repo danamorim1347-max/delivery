@@ -1,75 +1,149 @@
 rules_version = '2';
 
-// Regras do Firestore do MultiDelivery.
+// Regras do Firestore — banco COMPARTILHADO (projeto admin-5b03c).
+// O mesmo banco atende o MultiDelivery (estabelecimentos, planos,
+// configuracoes_estabelecimento e coleções por loja produtos_<id> etc.)
+// e outro sistema (lojas, mesas, areas_entrega, usuarios etc.).
+// Por isso este arquivo mantém as regras dos dois: publicar só um lado
+// quebra o outro (foi o que aconteceu em 28/12/2026: sem match para
+// estabelecimentos/planos, criar loja dava "Missing or insufficient
+// permissions").
 // Publique em: Firebase Console > Firestore Database > Regras
 // (ou `firebase deploy --only firestore:rules`).
-//
-// Modelo de dados:
-// - super_admin/config        { admins: ["email-do-dono"] }
-// - estabelecimentos/{id}     dados da loja + admin_uid do proprietário
-// - configuracoes_estabelecimento/{id}
-// - planos/{id}, configuracoes/sistema
-// - coleções por loja: produtos_<id>, categorias_<id>, promocoes_<id>,
-//   cupons_<id>, entregadores_<id>, pedidos_<id>
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function logado() {
+    function signedIn() {
       return request.auth != null;
     }
 
-    function ehSuperAdmin() {
-      return logado()
+    function isSuperAdmin() {
+      return signedIn()
         && exists(/databases/$(database)/documents/super_admin/config)
         && request.auth.token.email in
-             get(/databases/$(database)/documents/super_admin/config).data.admins;
+           get(/databases/$(database)/documents/super_admin/config).data.admins;
     }
 
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // ===== Compartilhado =====
+    match /super_admin/{document=**} {
+      allow read: if signedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // ===== Outro sistema (mantido como estava publicado) =====
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid) || isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /lojas/{lojaId} {
+      allow read: if true;
+      allow create: if signedIn();
+      allow update, delete: if isSuperAdmin()
+        || (signedIn() && resource.data.owner_uid == request.auth.uid);
+
+      match /{document=**} {
+        allow read: if true;
+        allow write: if isSuperAdmin()
+          || (signedIn()
+              && get(/databases/$(database)/documents/lojas/$(lojaId)).data.owner_uid == request.auth.uid);
+      }
+    }
+
+    match /produtos/{produtoId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /categorias/{categoriaId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /adicionais/{adicionalId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /cupons/{cupomId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /pedidos/{pedidoId} {
+      allow read: if signedIn();
+      allow create: if true;
+      allow update: if signedIn();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /entregadores/{entregadorId} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if isSuperAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /avaliacoes/{avaliacaoId} {
+      allow read: if true;
+      allow create: if true;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /config/{document=**} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // ===== MultiDelivery =====
     function dadosEstabelecimento(estId) {
       return get(/databases/$(database)/documents/estabelecimentos/$(estId)).data;
     }
 
     function ehProprietario(estId) {
-      return logado()
+      return signedIn()
         && exists(/databases/$(database)/documents/estabelecimentos/$(estId))
         && dadosEstabelecimento(estId).get('admin_uid', '') == request.auth.uid;
     }
 
     function podeGerenciar(estId) {
-      return ehSuperAdmin() || ehProprietario(estId);
+      return isSuperAdmin() || ehProprietario(estId);
     }
 
-    // Lista de Super Admins: cada um só lê se o próprio e-mail estiver nela.
-    // Criar/alterar só pelo console do Firebase (ou por outro Super Admin).
-    match /super_admin/{docId} {
-      allow get: if logado()
-        && request.auth.token.email in resource.data.get('admins', []);
-      allow list: if false;
-      allow write: if ehSuperAdmin();
-    }
-
-    // Planos e configuração geral: só o Super Admin.
     match /planos/{planoId} {
-      allow read, write: if ehSuperAdmin();
+      allow read, write: if isSuperAdmin();
     }
+
     match /configuracoes/{docId} {
       allow read: if true;
-      allow write: if ehSuperAdmin();
+      allow write: if isSuperAdmin();
     }
 
     match /estabelecimentos/{estId} {
       // O cardápio público e a tela de login da loja leem nome/tipo/status.
       allow get: if true;
-      allow list: if ehSuperAdmin();
-      allow create, delete: if ehSuperAdmin();
-      allow update: if ehSuperAdmin()
+      allow list: if isSuperAdmin();
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin()
         // Proprietário salvando as configurações da própria loja.
         || (ehProprietario(estId)
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['nome', 'tipo', 'whatsapp', 'logo_url', 'updated_at']))
         // Primeiro cadastro: loja ainda sem dono, o usuário assume como
         // proprietário mexendo só nos campos de cadastro.
-        || (logado()
+        || (signedIn()
             && !('admin_uid' in resource.data)
             && request.resource.data.admin_uid == request.auth.uid
             && request.resource.data.status == 'ativo'
@@ -82,10 +156,12 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       allow create, update: if podeGerenciar(estId);
-      allow delete: if ehSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     // Coleções por loja: produtos_<estId>, pedidos_<estId> etc.
+    // O sublinhado no nome separa das coleções do outro sistema
+    // (produtos, pedidos... sem sufixo).
     match /{colecao}/{docId} {
       function estIdDaColecao() {
         return colecao.split('_')[1];
@@ -120,6 +196,10 @@ service cloud.firestore {
       allow create, update, delete:
         if ehColecao('produtos|categorias|promocoes|cupons|entregadores')
         && podeGerenciar(estIdDaColecao());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -12,6 +12,10 @@
    para se um dia ele for ativado).
 3. **Regras do banco no repositório**: `firestore.rules` e `storage.rules`.
    Antes não havia como saber, pelo GitHub, se o banco estava protegido.
+   O banco (projeto admin-5b03c) é **compartilhado com outro sistema**
+   (coleções `lojas`, `mesas`, `areas_entrega`, `usuarios`...), então
+   `firestore.rules` mantém as regras dos dois sistemas juntas —
+   publicar só um lado quebra o outro.
 4. **Configuração do Firebase centralizada** em `js/firebase-config.js`
    (estava repetida nas três telas). A `apiKey` ali só identifica o projeto;
    quem protege os dados são as regras + o login.
