@@ -1,4 +1,5 @@
 import { db } from "./firebase-config.js";
+import { aplicarIdentidadeLoja } from "./identidade-loja.js";
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 function iconePadrao() {
@@ -266,7 +267,8 @@ async function carregarConfiguracoes() {
       const snap = await getDoc(docRef); 
       if (snap.exists()) { 
           config = snap.data();
-          if (config.logo_url) document.getElementById('cliente-logo').src = config.logo_url; 
+          if (config.logo_url) document.getElementById('cliente-logo').src = config.logo_url;
+          aplicarIdentidadeLoja(config.nome_estabelecimento || estabelecimento?.nome, config.logo_url || estabelecimento?.logo_url, window.location.href); 
           document.getElementById('cliente-endereco').innerText = config.endereco || 'Endereço não informado'; 
           document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35;
           document.getElementById('info-minimo').innerText = `R$ ${(config.pedido_minimo || 35).toFixed(2).replace('.', ',')}`;
