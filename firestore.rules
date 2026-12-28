@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// Regras do Firestore do MultiDelivery.
+// Publique em: Firebase Console > Firestore Database > Regras
+// (ou `firebase deploy --only firestore:rules`).
+//
+// Modelo de dados:
+// - super_admin/config        { admins: ["email-do-dono"] }
+// - estabelecimentos/{id}     dados da loja + admin_uid do proprietário
+// - configuracoes_estabelecimento/{id}
+// - planos/{id}, configuracoes/sistema
+// - coleções por loja: produtos_<id>, categorias_<id>, promocoes_<id>,
+//   cupons_<id>, entregadores_<id>, pedidos_<id>
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function ehSuperAdmin() {
+      return logado()
+        && exists(/databases/$(database)/documents/super_admin/config)
+        && request.auth.token.email in
+             get(/databases/$(database)/documents/super_admin/config).data.admins;
+    }
+
+    function dadosEstabelecimento(estId) {
+      return get(/databases/$(database)/documents/estabelecimentos/$(estId)).data;
+    }
+
+    function ehProprietario(estId) {
+      return logado()
+        && exists(/databases/$(database)/documents/estabelecimentos/$(estId))
+        && dadosEstabelecimento(estId).get('admin_uid', '') == request.auth.uid;
+    }
+
+    function podeGerenciar(estId) {
+      return ehSuperAdmin() || ehProprietario(estId);
+    }
+
+    // Lista de Super Admins: cada um só lê se o próprio e-mail estiver nela.
+    // Criar/alterar só pelo console do Firebase (ou por outro Super Admin).
+    match /super_admin/{docId} {
+      allow get: if logado()
+        && request.auth.token.email in resource.data.get('admins', []);
+      allow list: if false;
+      allow write: if ehSuperAdmin();
+    }
+
+    // Planos e configuração geral: só o Super Admin.
+    match /planos/{planoId} {
+      allow read, write: if ehSuperAdmin();
+    }
+    match /configuracoes/{docId} {
+      allow read: if true;
+      allow write: if ehSuperAdmin();
+    }
+
+    match /estabelecimentos/{estId} {
+      // O cardápio público e a tela de login da loja leem nome/tipo/status.
+      allow get: if true;
+      allow list: if ehSuperAdmin();
+      allow create, delete: if ehSuperAdmin();
+      allow update: if ehSuperAdmin()
+        // Proprietário salvando as configurações da própria loja.
+        || (ehProprietario(estId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['nome', 'tipo', 'whatsapp', 'logo_url', 'updated_at']))
+        // Primeiro cadastro: loja ainda sem dono, o usuário assume como
+        // proprietário mexendo só nos campos de cadastro.
+        || (logado()
+            && !('admin_uid' in resource.data)
+            && request.resource.data.admin_uid == request.auth.uid
+            && request.resource.data.status == 'ativo'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['admin_uid', 'admin_email', 'admin_nome',
+                           'admin_whatsapp', 'data_cadastro_admin', 'status']));
+    }
+
+    match /configuracoes_estabelecimento/{estId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if podeGerenciar(estId);
+      allow delete: if ehSuperAdmin();
+    }
+
+    // Coleções por loja: produtos_<estId>, pedidos_<estId> etc.
+    match /{colecao}/{docId} {
+      function estIdDaColecao() {
+        return colecao.split('_')[1];
+      }
+      function ehColecao(grupo) {
+        return colecao.matches('^(' + grupo + ')_.+');
+      }
+
+      // Cardápio público: produtos, categorias, promoções e cupons
+      // (o cliente valida o cupom na tela de finalizar pedido).
+      allow get, list: if ehColecao('produtos|categorias|promocoes|cupons');
+
+      // Pedido: cliente cria sem login e acompanha pelo ID do pedido;
+      // listar, mudar status e excluir é só da loja/Super Admin.
+      allow create: if ehColecao('pedidos')
+        && request.resource.data.status == 'Novo';
+      allow get: if ehColecao('pedidos');
+      allow list, update, delete: if ehColecao('pedidos')
+        && podeGerenciar(estIdDaColecao());
+
+      // Cliente marcando o uso do cupom ao fechar o pedido:
+      // só pode somar 1 em "usos" (e o carimbo de atualização).
+      allow update: if ehColecao('cupons')
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['usos', 'updated_at'])
+        && request.resource.data.usos == resource.data.get('usos', 0) + 1;
+
+      // Gestão da loja: cardápio, cupons, promoções e entregadores
+      // (entregadores têm telefone, por isso não são públicos).
+      allow get, list: if ehColecao('entregadores')
+        && podeGerenciar(estIdDaColecao());
+      allow create, update, delete:
+        if ehColecao('produtos|categorias|promocoes|cupons|entregadores')
+        && podeGerenciar(estIdDaColecao());
+    }
+  }
+}
