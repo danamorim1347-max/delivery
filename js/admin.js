@@ -188,6 +188,20 @@ async function init() {
         if (nomeEstabelecimento) document.getElementById('register-nome-estabelecimento').innerHTML = decodeURIComponent(nomeEstabelecimento);
         else document.getElementById('register-nome-estabelecimento').innerHTML = estabelecimento.nome;
         if (estabelecimento.status === 'bloqueado') { document.body.innerHTML = '<div class="flex items-center justify-center min-h-screen p-4"><div class="text-center"><div class="text-5xl mb-4">🔒</div><h1 class="text-xl font-bold">Estabelecimento Bloqueado</h1><p class="text-gray-500 mt-2">Contate o suporte.</p></div></div>'; return; }
+        // Logo e nome da loja já na tela de login/cadastro
+        try {
+            const cfgSnap = await getDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId));
+            const cfg = cfgSnap.exists() ? cfgSnap.data() : {};
+            const logoLoja = cfg.logo_url || estabelecimento.logo_url;
+            const nomeLoja = cfg.nome_estabelecimento || estabelecimento.nome;
+            if (nomeLoja) { document.getElementById('login-nome').innerText = nomeLoja; document.getElementById('register-nome-estabelecimento').innerText = nomeLoja; }
+            if (logoLoja) {
+                const ll = document.getElementById('login-logo');
+                ll.src = logoLoja; ll.classList.remove('hidden');
+                document.getElementById('login-emoji').classList.add('hidden');
+                aplicarIdentidadeLoja(nomeLoja, logoLoja, window.location.href);
+            }
+        } catch(e) {}
         if (estabelecimento.admin_uid) { document.getElementById('view-register').classList.add('hidden'); document.getElementById('view-login').classList.remove('hidden'); }
         else { document.getElementById('view-register').classList.remove('hidden'); document.getElementById('view-login').classList.add('hidden'); }
     }
