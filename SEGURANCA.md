@@ -5,9 +5,11 @@
 1. **Senha padrão do Super Admin removida.** Antes a tela inicial tinha um
    botão que criava o Super Admin com e-mail e senha escritos no código
    (repositório público = qualquer pessoa lia). O botão e a função saíram.
-2. **Chave do imgbb removida.** As fotos dos produtos agora vão para o
-   Firebase Storage do próprio projeto (`imagens/<estabelecimento>/`),
-   sem chave de terceiros no código.
+2. **Chave do imgbb removida.** As fotos dos produtos são comprimidas no
+   aparelho (máx. 900px, JPEG) e salvas no próprio Firestore junto do
+   produto, sem serviço externo, sem chave no código e sem plano pago
+   (o Firebase Storage exige o plano Blaze; `storage.rules` fica pronta
+   para se um dia ele for ativado).
 3. **Regras do banco no repositório**: `firestore.rules` e `storage.rules`.
    Antes não havia como saber, pelo GitHub, se o banco estava protegido.
 4. **Configuração do Firebase centralizada** em `js/firebase-config.js`
@@ -33,7 +35,7 @@ No Firebase Console:
 
 ### 3. Publicar as regras
 - **Firestore > Regras**: cole o conteúdo de `firestore.rules` e publique.
-- **Storage > Regras**: cole o conteúdo de `storage.rules` e publique.
+- **Storage > Regras** (só se ativar o plano Blaze): cole `storage.rules` e publique.
 
 Ou, com o Firebase CLI: `firebase deploy --only firestore:rules,storage`
 
