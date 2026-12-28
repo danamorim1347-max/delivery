@@ -255,7 +255,7 @@ async function carregarDadosAdmin() {
         const linkCliente = urlDoSistema(`cliente.html?est=${estabelecimentoId}&nome=${encodeURIComponent(estabelecimento.nome)}`);
         document.getElementById('cliente-link').innerHTML = linkCliente;
     }
-    await carregarConfiguracoes(); await carregarCategorias(); await carregarProdutos(); await carregarCupons(); await carregarEntregadores(); await carregarPromocoes(); await iniciarListenerPedidos(); switchTab('dashboard');
+    await carregarConfiguracoes(); await carregarCategorias(); await garantirCategoriasPadrao(); await carregarProdutos(); await carregarCupons(); await carregarEntregadores(); await carregarPromocoes(); await iniciarListenerPedidos(); switchTab('dashboard');
 }
 
 async function carregarEntregadores() { try { const snap = await getDocs(collection(db, `entregadores_${estabelecimentoId}`)); entregadores = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderEntregadores(); document.getElementById('dashboard-entregadores').innerText = entregadores.length; } catch(e) { console.error(e); } }
@@ -548,3 +548,30 @@ init();
 window.iconePadrao = iconePadrao;
 window.renderRelatorio = renderRelatorio;
 window.ativarAvisosPedidos = ativarAvisosPedidos;
+
+
+// Loja já criada recebe as categorias padrão que ainda não tem (ex.: Adicionais, Bebidas)
+async function garantirCategoriasPadrao() {
+    try {
+        const categoriasPorTipo = {
+            pizzaria: ["Destaques", "Pizzas Salgadas", "Pizzas Doces", "Esfihas", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            hamburgueria: ["Destaques", "Hambúrgueres", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
+            acai: ["Destaques", "Açaí", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            restaurante: ["Destaques", "Pratos Principais", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
+            sorveteria: ["Destaques", "Sorvetes", "Picolés", "Adicionais", "Bebidas"],
+            padaria: ["Destaques", "Pães", "Salgados", "Doces", "Adicionais", "Bebidas"],
+            outro: ["Destaques", "Principais", "Combos", "Adicionais", "Bebidas", "Sobremesas"]
+        };
+        const padrao = categoriasPorTipo[estabelecimento?.tipo] || categoriasPorTipo.outro;
+        const existentes = categorias.map(c => c.nome.toLowerCase());
+        let ordem = categorias.length + 1;
+        let criou = false;
+        for (const nome of padrao) {
+            if (!existentes.includes(nome.toLowerCase())) {
+                await addDoc(collection(db, `categorias_${estabelecimentoId}`), { nome, ordem: ordem++, estabelecimento_id: estabelecimentoId, created_at: new Date().getTime() });
+                criou = true;
+            }
+        }
+        if (criou) await carregarCategorias();
+    } catch (e) { console.error('Categorias padrão:', e); }
+}

@@ -1,6 +1,17 @@
 // App instalável: registra o service worker e mostra botão de instalar
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js');
+      reg.update();
+      reg.addEventListener('updatefound', () => {
+        const novo = reg.installing;
+        novo?.addEventListener('statechange', () => {
+          if (novo.state === 'activated' && navigator.serviceWorker.controller) location.reload();
+        });
+      });
+    } catch (e) {}
+  });
 }
 let promptInstalar = null;
 window.addEventListener('beforeinstallprompt', e => {
