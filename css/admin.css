@@ -44,11 +44,15 @@ input:checked + .slider:before { transform: translateX(20px); }
     to { transform: translateX(-50%) translateY(0); opacity: 1; }
 }
 
-.btn-status { padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+.btn-status { padding: 8px 16px; border-radius: 50px; font-size: 12px; font-weight: 600; transition: all 0.2s; opacity: .45; filter: grayscale(.6); }
 .btn-status-aberta { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
 .btn-status-pausada { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 .btn-status-fechada { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-.btn-status-active { transform: scale(1.02); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.btn-status-active { transform: scale(1.08); opacity: 1; filter: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); outline: 3px solid currentColor; font-weight: 800; }
+#status-atual-admin { font-weight: 800; font-size: 13px; padding: 8px 14px; border-radius: 999px; }
+#status-atual-admin.aberta { background:#16a34a; color:#fff; }
+#status-atual-admin.pausada { background:#eab308; color:#422006; }
+#status-atual-admin.fechada { background:#dc2626; color:#fff; }
 
 .produto-destaque { border: 2px solid #f59e0b; background: linear-gradient(135deg, #fff 0%, #fffbeb 100%); }
 .badge-destaque { background: #f59e0b; color: white; font-size: 9px; padding: 2px 8px; border-radius: 50px; display: inline-block; }
