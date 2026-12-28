@@ -600,6 +600,35 @@ function atualizarCarrinhoUI() {
   if (document.getElementById('modal-carrinho').classList.contains('flex')) renderCarrinhoModal(); 
 }
 
+
+function adicionarSugestaoCarrinho(produtoId) {
+    const produto = produtos.find(p => p.id === produtoId);
+    if (!produto) return;
+    carrinho.push({ id: `${produto.id}-${Date.now()}`, nome: produto.nome, preco: produto.preco || 0, quantidade: 1, tipo: 'produto', imagem: produto.imagem_url });
+    salvarCarrinho();
+    atualizarCarrinhoUI();
+    mostrarToast(`${produto.nome} adicionado!`, 'success');
+}
+
+function renderSugestoesCarrinho() {
+    const secao = document.getElementById('sugestoes-carrinho');
+    const container = document.getElementById('lista-sugestoes-carrinho');
+    if (!secao || !container || carrinho.length === 0) { if (secao) secao.classList.add('hidden'); return; }
+    const nomesNoCarrinho = carrinho.map(i => i.nome);
+    const catsSugeridas = categorias.filter(c => /adicional|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
+    let sugestoes = produtos.filter(p => p.disponivel !== false && !nomesNoCarrinho.some(n => n.startsWith(p.nome)) && (catsSugeridas.includes(p.categoria_id) || p.destaque === true));
+    sugestoes = sugestoes.slice(0, 10);
+    if (!sugestoes.length) { secao.classList.add('hidden'); return; }
+    secao.classList.remove('hidden');
+    container.innerHTML = sugestoes.map(p => `
+        <div class="shrink-0 w-32 bg-gray-50 rounded-2xl p-3 text-center">
+            <img src="${p.imagem_url || iconePadrao()}" class="w-full h-20 rounded-xl object-cover mb-2" onerror="this.onerror=null;this.src=iconePadrao()">
+            <div class="text-xs font-bold text-gray-800 leading-tight h-8 overflow-hidden">${p.nome}</div>
+            <div class="text-sm font-extrabold text-red-600 my-1">R$ ${(p.preco || 0).toFixed(2).replace('.', ',')}</div>
+            <button onclick="adicionarSugestaoCarrinho('${p.id}')" class="w-full bg-red-600 text-white text-xs font-bold py-2 rounded-full active:scale-95 transition">+ Adicionar</button>
+        </div>`).join('');
+}
+
 function renderCarrinhoModal() { 
   const container = document.getElementById('carrinho-itens'), vazioDiv = document.getElementById('carrinho-vazio'), resumoDiv = document.getElementById('carrinho-resumo'); 
   if (carrinho.length === 0) { vazioDiv.classList.remove('hidden'); resumoDiv.classList.add('hidden'); return; } 
@@ -610,8 +639,9 @@ function renderCarrinhoModal() {
       total += subtotal; 
       html += `<div class="bg-gray-50 rounded-2xl p-3 flex gap-3"><img src="${item.imagem || iconePadrao()}" class="w-16 h-16 rounded-xl object-cover"><div class="flex-1"><div class="flex justify-between"><h4 class="font-semibold text-gray-800">${item.nome}</h4><span class="font-bold text-red-600">R$ ${subtotal.toFixed(2).replace('.',',')}</span></div><div class="flex items-center justify-between mt-2"><div class="flex items-center gap-3"><button onclick="atualizarQuantidade(${index}, -1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 font-bold">-</button><span class="font-semibold">${item.quantidade}</span><button onclick="atualizarQuantidade(${index}, 1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 font-bold">+</button></div><button onclick="removerDoCarrinho(${index})" class="text-red-500 text-sm"><i class="fas fa-trash"></i> Remover</button></div></div></div>`; 
   }); 
-  container.innerHTML = html; 
-  document.getElementById('carrinho-total').innerText = `R$ ${total.toFixed(2).replace('.',',')}`; 
+  container.innerHTML = html;
+  document.getElementById('carrinho-total').innerText = `R$ ${total.toFixed(2).replace('.',',')}`;
+  renderSugestoesCarrinho();
 }
 
 function abrirCarrinho() { renderCarrinhoModal(); document.getElementById('modal-carrinho').classList.remove('hidden'); document.getElementById('modal-carrinho').classList.add('flex'); }
@@ -968,6 +998,7 @@ window.fecharModalSugestoes = fecharModalSugestoes;
 window.fecharModalTamanhos = fecharModalTamanhos;
 window.iconePadrao = iconePadrao;
 window.buscarProduto = buscarProduto;
+window.adicionarSugestaoCarrinho = adicionarSugestaoCarrinho;
 window.avisarLojaWhatsApp = avisarLojaWhatsApp;
 window.confirmarAdicaoComSugestoes = confirmarAdicaoComSugestoes;
 window.abrirModalSugestoesComProduto = abrirModalSugestoesComProduto;
