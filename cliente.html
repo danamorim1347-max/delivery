@@ -119,39 +119,40 @@
 
     <!-- MODAL DE SUGESTÕES E ADICIONAIS -->
     <div id="modal-sugestoes" class="fixed inset-0 bg-black/80 z-[1100] hidden items-end justify-center">
-        <div class="bg-white w-full max-w-md rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div class="sticky top-0 bg-white p-5 border-b border-gray-100 flex justify-between items-center">
-                <div>
-                    <h2 id="sugestao-titulo-produto" class="text-xl font-bold text-gray-800">Personalizar</h2>
-                    <p class="text-xs text-gray-500">Turbine seu pedido!</p>
-                </div>
-                <button onclick="fecharModalSugestoes()" class="text-2xl text-gray-400">✕</button>
+        <div class="bg-white w-full max-w-md rounded-t-3xl shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="relative">
+                <img id="produto-foto" class="w-full h-64 object-cover rounded-t-3xl">
+                <button onclick="fecharModalSugestoes()" class="absolute top-4 right-4 w-9 h-9 bg-white rounded-full shadow-lg text-gray-700 font-bold">✕</button>
             </div>
-            
-            <div class="p-5 space-y-6">
+            <div class="p-5 pb-3">
+                <h2 id="sugestao-titulo-produto" class="text-2xl font-extrabold text-gray-900">Produto</h2>
+                <p id="produto-descricao" class="text-sm text-gray-500 mt-1"></p>
+                <div id="produto-preco" class="text-xl font-bold text-red-600 mt-2">R$ 0,00</div>
+            </div>
+            <div class="px-5 space-y-6 pb-5">
                 <div id="secao-adicionais">
-                    <h3 class="font-bold text-gray-700 mb-3 flex items-center gap-2">
-                        <i class="fas fa-plus-circle text-red-500"></i> Adicionais
-                    </h3>
-                    <div id="lista-sugestoes-adicionais" class="space-y-2"></div>
+                    <h3 class="font-bold text-gray-800 mb-1">Adicionais</h3>
+                    <p class="text-xs text-gray-400 mb-3">Escolha quantos quiser</p>
+                    <div id="lista-sugestoes-adicionais" class="divide-y divide-gray-100"></div>
                 </div>
-
                 <div id="secao-bebidas">
-                    <h3 class="font-bold text-gray-700 mb-3 flex items-center gap-2">
-                        <i class="fas fa-wine-glass text-blue-500"></i> Para acompanhar
-                    </h3>
+                    <h3 class="font-bold text-gray-800 mb-1">Para acompanhar</h3>
+                    <p class="text-xs text-gray-400 mb-3">Que tal uma bebida?</p>
                     <div id="lista-sugestoes-bebidas" class="flex gap-3 overflow-x-auto pb-2 no-scrollbar"></div>
                 </div>
-
-                <div class="bg-gray-50 p-4 rounded-2xl">
-                    <div class="flex justify-between items-center font-bold text-lg">
-                        <span>Total do Item</span>
-                        <span id="sugestao-valor-total" class="text-red-600">R$ 0,00</span>
-                    </div>
+                <div>
+                    <h3 class="font-bold text-gray-800 mb-2">Alguma observação?</h3>
+                    <textarea id="produto-observacao" rows="2" placeholder="Ex.: tirar a cebola, ponto da carne..." class="w-full border border-gray-200 rounded-2xl p-3 text-sm focus:outline-none focus:border-red-400"></textarea>
                 </div>
-
-                <button onclick="confirmarAdicaoComSugestoes()" class="w-full bg-green-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg active:scale-95 transition">
-                    Adicionar ao Carrinho
+            </div>
+            <div class="sticky bottom-0 bg-white border-t border-gray-100 p-4 flex items-center gap-3">
+                <div class="flex items-center gap-3 border border-gray-200 rounded-full px-2 py-1">
+                    <button onclick="mudarQuantidadeProduto(-1)" class="w-8 h-8 text-red-600 font-extrabold text-lg">−</button>
+                    <span id="produto-quantidade" class="font-bold w-5 text-center">1</span>
+                    <button onclick="mudarQuantidadeProduto(1)" class="w-8 h-8 text-red-600 font-extrabold text-lg">+</button>
+                </div>
+                <button onclick="confirmarAdicaoComSugestoes()" class="flex-1 bg-red-600 text-white py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition flex justify-between px-5">
+                    <span>Adicionar</span><span id="sugestao-valor-total">R$ 0,00</span>
                 </button>
             </div>
         </div>
