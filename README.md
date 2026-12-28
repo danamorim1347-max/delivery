@@ -16,8 +16,8 @@ pedidos, e o cliente pede pelo cardápio online da loja.
 
 - HTML + Tailwind (CDN), sem etapa de build: é só publicar os arquivos
   (GitHub Pages, Netlify ou Firebase Hosting — ver `firebase.json`).
-- Backend no Firebase: Authentication (login), Firestore (dados) e
-  Storage (fotos dos produtos).
+- Backend no Firebase: Authentication (login) e Firestore (dados e
+  fotos dos produtos, comprimidas no aparelho).
 - Configuração única do Firebase em `js/firebase-config.js`.
 - Dados por loja em coleções `produtos_<id>`, `categorias_<id>`,
   `pedidos_<id>`, `cupons_<id>`, `promocoes_<id>` e `entregadores_<id>`.
