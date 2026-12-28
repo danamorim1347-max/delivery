@@ -301,6 +301,25 @@ async function carregarProdutos() {
   } 
 }
 
+
+let carrosselTimer = null;
+function animarCarrossel(container) {
+    if (carrosselTimer) clearInterval(carrosselTimer);
+    if (!container || container.children.length < 2) return;
+    let pausado = false;
+    container.addEventListener('touchstart', () => pausado = true, { passive: true });
+    container.addEventListener('touchend', () => setTimeout(() => pausado = false, 3000), { passive: true });
+    container.addEventListener('mouseenter', () => pausado = true);
+    container.addEventListener('mouseleave', () => pausado = false);
+    carrosselTimer = setInterval(() => {
+        if (pausado || document.hidden) return;
+        const item = container.children[0];
+        const passo = item.offsetWidth + 12;
+        const fim = container.scrollLeft + container.clientWidth >= container.scrollWidth - 10;
+        container.scrollTo({ left: fim ? 0 : container.scrollLeft + passo, behavior: 'smooth' });
+    }, 3000);
+}
+
 function renderCarrosselDestaques() {
     const destaques = produtos.filter(p => p.destaque === true && p.disponivel !== false);
     const container = document.getElementById('carrossel-destaques');
@@ -311,6 +330,7 @@ function renderCarrosselDestaques() {
     }
     carrosselContainer.classList.remove('hidden');
     container.innerHTML = destaques.map(p => `<div class="carrossel-item bg-white rounded-xl shadow-sm overflow-hidden" onclick="abrirModalSugestoesComProduto('${p.id}')"><img src="${p.imagem_url || iconePadrao()}" class="w-full h-28 object-cover"><div class="p-2"><h4 class="font-bold text-sm">${p.nome}</h4><div class="flex justify-between items-center mt-1"><span class="text-red-600 font-bold text-sm">R$ ${(p.preco || 0).toFixed(2).replace('.',',')}</span><span class="badge-destaque">⭐ Destaque</span></div></div></div>`).join('');
+    animarCarrossel(container);
 }
 
 function renderCategorias() {

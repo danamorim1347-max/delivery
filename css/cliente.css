@@ -72,3 +72,9 @@
 
 .sugestao-card { transition: all 0.2s ease; }
 .sugestao-card.selected { border-color: #dc2626 !important; background-color: #fef2f2 !important; }
+
+/* Carrossel animado dos destaques */
+#carrossel-destaques { scroll-behavior: smooth; scrollbar-width: none; }
+#carrossel-destaques::-webkit-scrollbar { display: none; }
+#carrossel-destaques .carrossel-item { transition: transform 0.3s ease; }
+#carrossel-destaques .carrossel-item:active { transform: scale(0.97); }
