@@ -751,15 +751,15 @@ function obterLocalizacao() {
       btn.classList.remove('btn-localizacao-obrigatoria', 'bg-blue-600');
       btn.classList.add('bg-green-600');
       btn.innerHTML = '✅ Localização obtida';
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latCliente}&lon=${lngCliente}`)
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${latCliente}&lon=${lngCliente}`)
         .then(r => r.json())
         .then(d => {
             const a = d.address || {};
-            const rua = [a.road, a.house_number].filter(Boolean).join(', ');
+            const rua = [a.road || a.pedestrian || a.residential || a.footway, a.house_number].filter(Boolean).join(', ');
             const bairro = a.suburb || a.neighbourhood || a.city_district || '';
             const cidade = a.city || a.town || a.village || '';
             const endereco = [rua, bairro, cidade].filter(Boolean).join(' - ');
-            if (endereco && !document.getElementById('checkout-endereco').value) document.getElementById('checkout-endereco').value = endereco;
+            if (endereco) { document.getElementById('checkout-endereco').value = endereco; mostrarToast('Confira se o endereço está certo e ajuste o número se precisar', 'success'); }
         }).catch(() => {});
       btn.disabled = false;
       calcularTotalCheckout();
