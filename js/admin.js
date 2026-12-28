@@ -4,7 +4,7 @@ import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc,
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 function iconePadrao() {
-  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', sorveteria: '🍦', padaria: '🥖', outro: '📦' };
+  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', sorveteria: '🍦', padaria: '🥖', mercado: '🛒', farmacia: '💊', bebidas: '🍺', japonesa: '🍣', marmita: '🍱', doceria: '🧁', petshop: '🐶', floricultura: '🌸', outro: '📦' };
   const emoji = icones[estabelecimento?.tipo] || '🍽️';
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='100%' height='100%' fill='%23fef2f2'/><text x='50%' y='55%' font-size='180' text-anchor='middle'>${emoji}</text></svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/%2523/g, '%23');
@@ -255,6 +255,14 @@ async function finalizarCadastro() {
             restaurante: ["Destaques", "Pratos Principais", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
             sorveteria: ["Destaques", "Sorvetes", "Picolés", "Adicionais", "Bebidas"],
             padaria: ["Destaques", "Pães", "Salgados", "Doces", "Adicionais", "Bebidas"],
+            mercado: ["Destaques", "Mercearia", "Hortifruti", "Carnes", "Bebidas", "Limpeza", "Higiene"],
+            farmacia: ["Destaques", "Medicamentos", "Vitaminas", "Higiene", "Beleza", "Infantil"],
+            bebidas: ["Destaques", "Cervejas", "Destilados", "Vinhos", "Sem Álcool", "Gelo e Petiscos"],
+            japonesa: ["Destaques", "Sushis", "Sashimis", "Temakis", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            marmita: ["Destaques", "Marmitas", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            doceria: ["Destaques", "Bolos", "Doces", "Salgados", "Adicionais", "Bebidas"],
+            petshop: ["Destaques", "Rações", "Petiscos", "Higiene", "Brinquedos", "Medicamentos"],
+            floricultura: ["Destaques", "Buquês", "Arranjos", "Plantas", "Cestas", "Adicionais"],
             outro: ["Destaques", "Principais", "Combos", "Adicionais", "Bebidas", "Sobremesas"]
         };
         const catsPadrao = (categoriasPorTipo[estabelecimento.tipo] || categoriasPorTipo.outro).map((nome, i) => ({ nome, ordem: i + 1 }));
@@ -405,7 +413,7 @@ async function carregarConfiguracoes() {
 }
 
 async function salvarConfiguracoes() {
-    try { const config = { nome_estabelecimento: document.getElementById('config-nome').value, tipo_estabelecimento: document.getElementById('config-tipo').value, whatsapp: document.getElementById('config-whatsapp').value, logo_url: document.getElementById('config-logo').value, endereco: document.getElementById('config-endereco').value, pedido_minimo: parseFloat(document.getElementById('config-minimo').value) || 35, taxa_base: parseFloat(document.getElementById('config-taxa-base').value) || 6, preco_km: parseFloat(document.getElementById('config-preco-km').value) || 2.5, tempo_entrega: document.getElementById('config-tempo-entrega').value || '30-45 min', horario_abre: document.getElementById('config-horario-abre').value || null, horario_fecha: document.getElementById('config-horario-fecha').value || null, montador_ativado: document.getElementById('config-montador-ativado').checked, tamanhos_ativados: document.getElementById('config-tamanhos-ativados').checked, updated_at: new Date().getTime() }; await setDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId), config, { merge: true }); await updateDoc(doc(db, "estabelecimentos", estabelecimentoId), { nome: config.nome_estabelecimento, tipo: config.tipo_estabelecimento, whatsapp: config.whatsapp, logo_url: config.logo_url }); document.getElementById('admin-nome').innerText = config.nome_estabelecimento; if (config.logo_url) document.getElementById('admin-logo').src = config.logo_url; mostrarToast("Configurações salvas!", 'success'); } catch (error) { mostrarToast("Erro ao salvar: " + error.message, 'error'); }
+    try { const config = { nome_estabelecimento: document.getElementById('config-nome').value, tipo_estabelecimento: estabelecimento?.tipo || document.getElementById('config-tipo').value, whatsapp: document.getElementById('config-whatsapp').value, logo_url: document.getElementById('config-logo').value, endereco: document.getElementById('config-endereco').value, pedido_minimo: parseFloat(document.getElementById('config-minimo').value) || 35, taxa_base: parseFloat(document.getElementById('config-taxa-base').value) || 6, preco_km: parseFloat(document.getElementById('config-preco-km').value) || 2.5, tempo_entrega: document.getElementById('config-tempo-entrega').value || '30-45 min', horario_abre: document.getElementById('config-horario-abre').value || null, horario_fecha: document.getElementById('config-horario-fecha').value || null, montador_ativado: document.getElementById('config-montador-ativado').checked, tamanhos_ativados: document.getElementById('config-tamanhos-ativados').checked, updated_at: new Date().getTime() }; await setDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId), config, { merge: true }); await updateDoc(doc(db, "estabelecimentos", estabelecimentoId), { nome: config.nome_estabelecimento, whatsapp: config.whatsapp, logo_url: config.logo_url }); document.getElementById('admin-nome').innerText = config.nome_estabelecimento; if (config.logo_url) document.getElementById('admin-logo').src = config.logo_url; mostrarToast("Configurações salvas!", 'success'); } catch (error) { mostrarToast("Erro ao salvar: " + error.message, 'error'); }
 }
 
 function obterLocalizacao() { if (!navigator.geolocation) { alert("Geolocalização não suportada"); return; } navigator.geolocation.getCurrentPosition(async (pos) => { await setDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId), { lat: pos.coords.latitude, lng: pos.coords.longitude }, { merge: true }); document.getElementById('coords-info').innerHTML = `📍 Local: ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`; document.getElementById('coords-info').classList.remove('hidden'); mostrarToast("Localização salva!", 'success'); }, (error) => alert("Erro: " + error.message)); }
@@ -607,6 +615,14 @@ async function garantirCategoriasPadrao() {
             restaurante: ["Destaques", "Pratos Principais", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
             sorveteria: ["Destaques", "Sorvetes", "Picolés", "Adicionais", "Bebidas"],
             padaria: ["Destaques", "Pães", "Salgados", "Doces", "Adicionais", "Bebidas"],
+            mercado: ["Destaques", "Mercearia", "Hortifruti", "Carnes", "Bebidas", "Limpeza", "Higiene"],
+            farmacia: ["Destaques", "Medicamentos", "Vitaminas", "Higiene", "Beleza", "Infantil"],
+            bebidas: ["Destaques", "Cervejas", "Destilados", "Vinhos", "Sem Álcool", "Gelo e Petiscos"],
+            japonesa: ["Destaques", "Sushis", "Sashimis", "Temakis", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            marmita: ["Destaques", "Marmitas", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
+            doceria: ["Destaques", "Bolos", "Doces", "Salgados", "Adicionais", "Bebidas"],
+            petshop: ["Destaques", "Rações", "Petiscos", "Higiene", "Brinquedos", "Medicamentos"],
+            floricultura: ["Destaques", "Buquês", "Arranjos", "Plantas", "Cestas", "Adicionais"],
             outro: ["Destaques", "Principais", "Combos", "Adicionais", "Bebidas", "Sobremesas"]
         };
         const padrao = categoriasPorTipo[estabelecimento?.tipo] || categoriasPorTipo.outro;
