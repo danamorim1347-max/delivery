@@ -105,24 +105,36 @@ async function init() {
                 return;
             }
             
-            const statusLoja = config.status_loja || (config.loja_aberta !== false ? 'aberta' : 'fechada');
-            
-            if (statusLoja === 'pausada') {
-                document.getElementById('view-pausada').classList.remove('hidden');
-                return;
+            let statusLoja = config.status_loja || (config.loja_aberta !== false ? 'aberta' : 'fechada');
+            // Horário automático: fora do horário, fechada
+            if (statusLoja === 'aberta' && config.horario_abre && config.horario_fecha) {
+                const agora = new Date();
+                const atual = agora.getHours() * 60 + agora.getMinutes();
+                const [ha, ma] = config.horario_abre.split(':').map(Number);
+                const [hf, mf] = config.horario_fecha.split(':').map(Number);
+                const abre = ha * 60 + ma, fecha = hf * 60 + mf;
+                const dentro = fecha > abre ? (atual >= abre && atual < fecha) : (atual >= abre || atual < fecha);
+                if (!dentro) statusLoja = 'fechada';
             }
-            
-            if (statusLoja === 'fechada') {
-                document.getElementById('view-fechada').classList.remove('hidden');
-                return;
-            }
-            
+            window.statusLojaAtual = statusLoja;
             document.getElementById('view-cliente').classList.remove('hidden');
-            
             const statusBadge = document.getElementById('cliente-status-badge');
+            const horarioTxt = config.horario_abre && config.horario_fecha ? ` • ${config.horario_abre} às ${config.horario_fecha}` : '';
             if (statusLoja === 'aberta') {
                 statusBadge.className = 'status-badge status-aberta';
-                statusBadge.innerHTML = '🟢 Aberta';
+                statusBadge.innerHTML = '🟢 Aberta agora' + horarioTxt;
+            } else if (statusLoja === 'pausada') {
+                statusBadge.className = 'status-badge status-pausada';
+                statusBadge.innerHTML = '🟡 Pausada — voltamos já';
+            } else {
+                statusBadge.className = 'status-badge status-fechada';
+                statusBadge.innerHTML = '🔴 Fechada' + (config.horario_abre ? ` • abre às ${config.horario_abre}` : '');
+            }
+            if (statusLoja !== 'aberta') {
+                const banner = document.createElement('div');
+                banner.className = 'mx-4 mt-3 p-4 rounded-2xl text-center font-bold text-sm ' + (statusLoja === 'pausada' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-700');
+                banner.innerText = statusLoja === 'pausada' ? '⏸️ Loja em pausa no momento. Você pode ver o cardápio, mas os pedidos estão pausados.' : '🔴 Loja fechada no momento' + (config.horario_abre ? `. Abrimos às ${config.horario_abre}.` : '.') + ' Você pode ver o cardápio.';
+                document.getElementById('view-cliente').prepend(banner);
             }
             
             await carregarCategorias();
@@ -681,6 +693,7 @@ function abrirCarrinho() { renderCarrinhoModal(); document.getElementById('modal
 function fecharCarrinho() { document.getElementById('modal-carrinho').classList.add('hidden'); document.getElementById('modal-carrinho').classList.remove('flex'); }
 
 function finalizarPedido() { 
+  if (window.statusLojaAtual && window.statusLojaAtual !== 'aberta') { mostrarToast(window.statusLojaAtual === 'pausada' ? 'Loja em pausa, pedidos pausados por enquanto' : 'Loja fechada no momento', 'error'); return; }
   if (carrinho.length === 0) { mostrarToast("Carrinho vazio!", 'error'); return; } 
   
   const total = carrinho.reduce((s, i) => s + (i.preco * i.quantidade), 0); 
