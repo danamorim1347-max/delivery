@@ -1,6 +1,14 @@
 import { db } from "./firebase-config.js";
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
+function iconePadrao() {
+  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', sorveteria: '🍦', padaria: '🥖', outro: '📦' };
+  const emoji = icones[estabelecimento?.tipo] || '🍽️';
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='100%' height='100%' fill='%23fef2f2'/><text x='50%' y='55%' font-size='180' text-anchor='middle'>${emoji}</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/%2523/g, '%23');
+}
+
+
 // db vem de js/firebase-config.js (configuração única)
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -123,9 +131,9 @@ async function init() {
             }
         }
     } catch (error) {
-        console.error("Erro ao carregar dados do Firebase, usando demonstração:", error);
-        usarDadosDemonstracao();
+        console.error("Erro ao carregar dados do Firebase:", error);
         document.getElementById('view-cliente').classList.remove('hidden');
+        document.getElementById('produtos-lista').innerHTML = '<div class="text-center py-10 text-gray-500 px-4">Não foi possível carregar o cardápio. Tente novamente em instantes.</div>';
     }
 }
 
@@ -177,7 +185,7 @@ function renderPromocoes() {
     containerPai.classList.remove('hidden');
     container.innerHTML = ativas.map(p => `
         <div class="carrossel-item bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl overflow-hidden shadow-lg" onclick="adicionarPromocaoAoCarrinho('${p.id}')">
-            <img src="${p.imagem_url || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400'}" class="w-full h-28 object-cover" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3075/3075977.png'">
+            <img src="${p.imagem_url || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400'}" class="w-full h-28 object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
             <div class="p-3">
                 <h4 class="font-bold text-sm">${p.titulo}</h4>
                 <p class="text-xs opacity-90">${p.descricao || ''}</p>
@@ -243,7 +251,7 @@ async function carregarEstabelecimento() {
           estabelecimento = { id: snap.id, ...snap.data() }; 
           document.getElementById('cliente-nome').innerHTML = nomeEstabelecimento ? decodeURIComponent(nomeEstabelecimento) : (estabelecimento.nome || 'Estabelecimento'); 
           document.getElementById('cliente-tipo').innerText = estabelecimento.tipo || 'Delivery'; 
-          if (estabelecimento.logo_url) document.getElementById('cliente-logo').src = estabelecimento.logo_url; 
+          document.getElementById('cliente-logo').src = estabelecimento.logo_url || iconePadrao(); 
       } 
   } catch (error) { console.error("Erro ao carregar estabelecimento:", error); throw error; }
 }
@@ -265,7 +273,6 @@ async function carregarCategorias() {
       const q = query(collection(db, `categorias_${estabelecimentoId}`), orderBy("ordem", "asc")); 
       const snap = await getDocs(q); 
       categorias = snap.docs.map(d => ({ id: d.id, ...d.data() })); 
-      if(categorias.length === 0) throw new Error("Sem categorias");
       renderCategorias(); 
   } catch (error) { 
       console.error("Erro ao carregar categorias:", error); 
@@ -279,7 +286,6 @@ async function carregarProdutos() {
       const q = query(collection(db, `produtos_${estabelecimentoId}`)); 
       const snap = await getDocs(q); 
       produtos = snap.docs.map(d => ({ id: d.id, ...d.data() })); 
-      if(produtos.length === 0) throw new Error("Sem produtos");
       renderProdutos(); 
       renderCarrosselDestaques();
   } catch (error) { 
@@ -299,7 +305,7 @@ function renderCarrosselDestaques() {
         return;
     }
     carrosselContainer.classList.remove('hidden');
-    container.innerHTML = destaques.map(p => `<div class="carrossel-item bg-white rounded-xl shadow-sm overflow-hidden" onclick="abrirModalSugestoesComProduto('${p.id}')"><img src="${p.imagem_url || 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png'}" class="w-full h-28 object-cover"><div class="p-2"><h4 class="font-bold text-sm">${p.nome}</h4><div class="flex justify-between items-center mt-1"><span class="text-red-600 font-bold text-sm">R$ ${(p.preco || 0).toFixed(2).replace('.',',')}</span><span class="badge-destaque">⭐ Destaque</span></div></div></div>`).join('');
+    container.innerHTML = destaques.map(p => `<div class="carrossel-item bg-white rounded-xl shadow-sm overflow-hidden" onclick="abrirModalSugestoesComProduto('${p.id}')"><img src="${p.imagem_url || iconePadrao()}" class="w-full h-28 object-cover"><div class="p-2"><h4 class="font-bold text-sm">${p.nome}</h4><div class="flex justify-between items-center mt-1"><span class="text-red-600 font-bold text-sm">R$ ${(p.preco || 0).toFixed(2).replace('.',',')}</span><span class="badge-destaque">⭐ Destaque</span></div></div></div>`).join('');
 }
 
 function renderCategorias() {
@@ -307,6 +313,12 @@ function renderCategorias() {
   let html = `<button onclick="filtrarCategoria('todos')" id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
   categorias.forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
   container.innerHTML = html;
+}
+
+function filtrarCategoria(categoriaId) {
+  categoriaAtual = categoriaId;
+  renderCategorias();
+  renderProdutos();
 }
 
 function renderProdutos() {
@@ -321,7 +333,7 @@ function renderProdutos() {
       const destaqueClass = produto.destaque ? 'produto-destaque-card' : '';
       
       return `<div class="bg-white rounded-2xl p-4 shadow-sm flex gap-4 product-card active:scale-98 transition mx-4 ${destaqueClass}" onclick="${temTamanhos ? `abrirSelecaoTamanhos('${produto.id}')` : `abrirModalSugestoesComProduto('${produto.id}')`}">
-          <img src="${produto.imagem_url || 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png'}" class="w-20 h-20 rounded-xl object-cover" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3075/3075977.png'">
+          <img src="${produto.imagem_url || iconePadrao()}" class="w-20 h-20 rounded-xl object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
           <div class="flex-1">
               <div class="flex justify-between items-start">
                   <div><h3 class="font-bold text-gray-800">${produto.nome}</h3>${produto.destaque ? '<span class="badge-destaque ml-2">⭐ Destaque</span>' : ''}</div>
@@ -429,7 +441,7 @@ function abrirModalSugestoes(produto) {
     if(listaBebidas.length > 0) {
         containerBebidas.innerHTML = listaBebidas.map(be => `
             <div onclick="toggleSugestaoBebida(this, '${be.id}', ${be.preco})" class="flex-shrink-0 w-28 p-2 bg-gray-50 rounded-xl border-2 border-transparent cursor-pointer transition text-center">
-                <img src="${be.imagem_url || 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png'}" class="w-12 h-12 mx-auto rounded-lg object-cover mb-1">
+                <img src="${be.imagem_url || iconePadrao()}" class="w-12 h-12 mx-auto rounded-lg object-cover mb-1">
                 <div class="text-[10px] font-bold truncate">${be.nome}</div>
                 <div class="text-[10px] text-blue-600 font-bold">R$ ${be.preco.toFixed(2).replace('.',',')}</div>
             </div>
@@ -557,7 +569,7 @@ function renderCarrinhoModal() {
   carrinho.forEach((item, index) => { 
       const subtotal = item.preco * item.quantidade; 
       total += subtotal; 
-      html += `<div class="bg-gray-50 rounded-2xl p-3 flex gap-3"><img src="${item.imagem || 'https://cdn-icons-png.flaticon.com/512/3075/3075977.png'}" class="w-16 h-16 rounded-xl object-cover"><div class="flex-1"><div class="flex justify-between"><h4 class="font-semibold text-gray-800">${item.nome}</h4><span class="font-bold text-red-600">R$ ${subtotal.toFixed(2).replace('.',',')}</span></div><div class="flex items-center justify-between mt-2"><div class="flex items-center gap-3"><button onclick="atualizarQuantidade(${index}, -1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 font-bold">-</button><span class="font-semibold">${item.quantidade}</span><button onclick="atualizarQuantidade(${index}, 1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 font-bold">+</button></div><button onclick="removerDoCarrinho(${index})" class="text-red-500 text-sm"><i class="fas fa-trash"></i> Remover</button></div></div></div>`; 
+      html += `<div class="bg-gray-50 rounded-2xl p-3 flex gap-3"><img src="${item.imagem || iconePadrao()}" class="w-16 h-16 rounded-xl object-cover"><div class="flex-1"><div class="flex justify-between"><h4 class="font-semibold text-gray-800">${item.nome}</h4><span class="font-bold text-red-600">R$ ${subtotal.toFixed(2).replace('.',',')}</span></div><div class="flex items-center justify-between mt-2"><div class="flex items-center gap-3"><button onclick="atualizarQuantidade(${index}, -1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 font-bold">-</button><span class="font-semibold">${item.quantidade}</span><button onclick="atualizarQuantidade(${index}, 1)" class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 font-bold">+</button></div><button onclick="removerDoCarrinho(${index})" class="text-red-500 text-sm"><i class="fas fa-trash"></i> Remover</button></div></div></div>`; 
   }); 
   container.innerHTML = html; 
   document.getElementById('carrinho-total').innerText = `R$ ${total.toFixed(2).replace('.',',')}`; 
@@ -907,6 +919,7 @@ window.adicionarPromocaoAoCarrinho = adicionarPromocaoAoCarrinho;
 window.toggleSugestaoAdicional = toggleSugestaoAdicional;
 window.toggleSugestaoBebida = toggleSugestaoBebida;
 window.fecharModalSugestoes = fecharModalSugestoes;
+window.fecharModalTamanhos = fecharModalTamanhos;
 window.confirmarAdicaoComSugestoes = confirmarAdicaoComSugestoes;
 window.abrirModalSugestoesComProduto = abrirModalSugestoesComProduto;
 window.selecionarTamanhoESugestoes = selecionarTamanhoESugestoes;
