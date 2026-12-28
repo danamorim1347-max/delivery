@@ -339,7 +339,7 @@ function renderCategorias() {
   const container = document.getElementById('categorias-lista');
   let html = favoritos().length ? `<button onclick="filtrarCategoria('favoritos')" id="cat-favoritos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'favoritos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">❤️ Favoritos</button>` : '';
   html += `<button onclick="filtrarCategoria('todos')"  id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
-  categorias.filter(c => !/adicional|extra|complemento|turbine/i.test(c.nome)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
+  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
   container.innerHTML = html;
 }
 
@@ -375,7 +375,7 @@ function cardProduto(produto) {
   </div>`;
 }
 
-function ehCategoriaAdicionais(cat) { return /adicional|extra|complemento|turbine/i.test(cat?.nome || ''); }
+function ehCategoriaAdicionais(cat) { return /adiciona|extra|complemento|turbine/i.test(cat?.nome || ''); }
 function renderProdutos() {
   const idsAdicionais = categorias.filter(ehCategoriaAdicionais).map(c => c.id);
   produtos = produtos; // mantém lista completa para a tela do produto
@@ -470,7 +470,7 @@ function abrirModalSugestoes(produto) {
     
     document.getElementById('sugestao-titulo-produto').innerText = produto.nome;
     
-    const catsAdicionais = categorias.filter(c => /adicional|extra|complemento|turbine/i.test(c.nome)).map(c => c.id);
+    const catsAdicionais = categorias.filter(c => /adiciona|extra|complemento|turbine/i.test(c.nome)).map(c => c.id);
     const listaAdicionais = produtos.filter(p =>
         p.disponivel !== false &&
         catsAdicionais.includes(p.categoria_id) &&
@@ -637,7 +637,7 @@ function renderSugestoesCarrinho() {
     const container = document.getElementById('lista-sugestoes-carrinho');
     if (!secao || !container || carrinho.length === 0) { if (secao) secao.classList.add('hidden'); return; }
     const nomesNoCarrinho = carrinho.map(i => i.nome);
-    const catsSugeridas = categorias.filter(c => /adicional|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
+    const catsSugeridas = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
     let sugestoes = produtos.filter(p => p.disponivel !== false && !nomesNoCarrinho.some(n => n.startsWith(p.nome)) && (catsSugeridas.includes(p.categoria_id) || p.destaque === true));
     sugestoes = sugestoes.slice(0, 10);
     if (!sugestoes.length) { secao.classList.add('hidden'); return; }
@@ -951,22 +951,46 @@ function abrirMontador() {
   else mostrarToast("Disponível para pizzarias e hamburguerias", 'error'); 
 }
 
-function abrirMontadorPizza() { 
-  document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-4"><h3 class="font-bold">Monte sua Pizza</h3><div><label class="text-sm">Tamanho</label><select id="montador-tamanho" class="w-full mt-1 p-3 border rounded-xl"><option value="Pequena" data-preco="29.90">Pequena - R$ 29,90</option><option value="Média" data-preco="39.90">Média - R$ 39,90</option><option value="Grande" data-preco="49.90">Grande - R$ 49,90</option></select></div><div><label class="text-sm">Sabor</label><select id="montador-sabor" class="w-full mt-1 p-3 border rounded-xl">${produtos.filter(p => p.categoria_id === categorias.find(c => c.nome?.includes('Pizza'))?.id).map(p => `<option value="${p.nome}">${p.nome}</option>`).join('')}</select></div><div><label class="text-sm">Borda</label><select id="montador-borda" class="w-full mt-1 p-3 border rounded-xl"><option value="sem" data-preco="0">Sem borda</option><option value="catupiry" data-preco="8">Catupiry + R$ 8</option><option value="cheddar" data-preco="8">Cheddar + R$ 8</option></select></div><div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 29,90</span></div></div></div>`; 
-  const tamanhoSelect = document.getElementById('montador-tamanho'), bordaSelect = document.getElementById('montador-borda'); 
-  const atualizarPreco = () => { 
-      const tamanhoPreco = parseFloat(tamanhoSelect.options[tamanhoSelect.selectedIndex]?.getAttribute('data-preco') || 0); 
-      const bordaPreco = parseFloat(bordaSelect.options[bordaSelect.selectedIndex]?.getAttribute('data-preco') || 0); 
-      const total = tamanhoPreco + bordaPreco; 
-      document.getElementById('montador-preco').innerHTML = `R$ ${total.toFixed(2).replace('.',',')}`; 
-      window.montagemAtual = { total, tamanho: tamanhoSelect.value, sabor: document.getElementById('montador-sabor').value, borda: bordaSelect.value }; 
-  }; 
-  tamanhoSelect.addEventListener('change', atualizarPreco); 
-  bordaSelect.addEventListener('change', atualizarPreco); 
-  document.getElementById('montador-sabor').addEventListener('change', atualizarPreco);
-  atualizarPreco(); 
-  document.getElementById('modal-montador').classList.remove('hidden'); 
-  document.getElementById('modal-montador').classList.add('flex'); 
+function abrirMontadorPizza() {
+  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
+  const sabores = produtos.filter(p => p.disponivel !== false && !idsFora.includes(p.categoria_id));
+  const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
+  document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
+    <h3 class="font-bold text-lg">Monte sua Pizza 🍕</h3>
+    <div><label class="text-sm font-semibold">Tamanho</label>
+      <select id="montador-tamanho" class="w-full mt-1 p-3 border rounded-xl">
+        <option value="Pequena" data-preco="29.90">Pequena - R$ 29,90</option>
+        <option value="Média" data-preco="39.90" selected>Média - R$ 39,90</option>
+        <option value="Grande" data-preco="49.90">Grande - R$ 49,90</option>
+      </select></div>
+    <div><label class="text-sm font-semibold">Sabores (escolha 1 ou 2 para meio a meio)</label>
+      <div class="mt-2 divide-y divide-gray-100">${sabores.length ? sabores.map(s => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${s.nome}</span><input type="checkbox" class="montador-sabor w-5 h-5 accent-red-600" value="${s.nome}"></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum sabor cadastrado ainda.</p>'}</div></div>
+    <div><label class="text-sm font-semibold">Borda</label>
+      <select id="montador-borda" class="w-full mt-1 p-3 border rounded-xl">
+        <option value="sem" data-preco="0">Sem borda</option>
+        <option value="catupiry" data-preco="8">Catupiry + R$ 8</option>
+        <option value="cheddar" data-preco="8">Cheddar + R$ 8</option>
+      </select></div>
+    ${adicionais.length ? `<div><label class="text-sm font-semibold">Adicionais</label><div class="mt-2 divide-y divide-gray-100">${adicionais.map(a => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${a.nome} <span class="text-gray-400">+ R$ ${a.preco.toFixed(2).replace('.', ',')}</span></span><input type="checkbox" class="montador-adicional w-5 h-5 accent-red-600" value="${a.nome}" data-preco="${a.preco}"></label>`).join('')}</div></div>` : ''}
+    <div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 39,90</span></div></div>
+  </div>`;
+  const tamanhoSelect = document.getElementById('montador-tamanho'), bordaSelect = document.getElementById('montador-borda');
+  const atualizarPreco = () => {
+      const marcados = [...document.querySelectorAll('.montador-sabor:checked')];
+      if (marcados.length > 2) { marcados[marcados.length - 1].checked = false; mostrarToastCliente('Máximo 2 sabores (meio a meio)'); }
+      let total = parseFloat(tamanhoSelect.options[tamanhoSelect.selectedIndex]?.getAttribute('data-preco') || 0);
+      total += parseFloat(bordaSelect.options[bordaSelect.selectedIndex]?.getAttribute('data-preco') || 0);
+      const ads = [...document.querySelectorAll('.montador-adicional:checked')];
+      ads.forEach(cb => total += parseFloat(cb.getAttribute('data-preco') || 0));
+      document.getElementById('montador-preco').innerHTML = `R$ ${total.toFixed(2).replace('.', ',')}`;
+      window.montagemAtual = { total, tamanho: tamanhoSelect.value, sabor: [...document.querySelectorAll('.montador-sabor:checked')].map(cb => cb.value).join(' / ') || 'Sem sabor', borda: bordaSelect.value, adicionais: ads.map(cb => cb.value) };
+  };
+  tamanhoSelect.addEventListener('change', atualizarPreco);
+  bordaSelect.addEventListener('change', atualizarPreco);
+  document.querySelectorAll('.montador-sabor, .montador-adicional').forEach(cb => cb.addEventListener('change', atualizarPreco));
+  atualizarPreco();
+  document.getElementById('modal-montador').classList.remove('hidden');
+  document.getElementById('modal-montador').classList.add('flex');
 }
 
 function abrirMontadorHamburguer() { 
