@@ -441,10 +441,23 @@ function fecharModalTamanhos() {
 
 // ==================== FUNÇÕES DE SUGESTÕES ====================
 
+let quantidadeProduto = 1;
+window.mudarQuantidadeProduto = function(delta) {
+    quantidadeProduto = Math.max(1, quantidadeProduto + delta);
+    document.getElementById('produto-quantidade').innerText = quantidadeProduto;
+    atualizarPrecoSugestoes();
+};
+
 function abrirModalSugestoes(produto) {
     produtoBaseSendoAdicionado = produto;
     adicionaisSelecionados = [];
     bebidasSelecionadas = [];
+    quantidadeProduto = 1;
+    document.getElementById('produto-quantidade').innerText = '1';
+    document.getElementById('produto-observacao').value = '';
+    document.getElementById('produto-foto').src = produto.imagem_url || iconePadrao();
+    document.getElementById('produto-descricao').innerText = produto.descricao || '';
+    document.getElementById('produto-preco').innerText = `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
     
     document.getElementById('sugestao-titulo-produto').innerText = produto.nome;
     
@@ -457,12 +470,12 @@ function abrirModalSugestoes(produto) {
     const containerAdicionais = document.getElementById('lista-sugestoes-adicionais');
     if(listaAdicionais.length > 0) {
         containerAdicionais.innerHTML = listaAdicionais.map(ad => `
-            <label class="flex justify-between items-center p-3 bg-gray-50 rounded-xl cursor-pointer border-2 border-transparent has-[:checked]:border-red-500 transition">
-                <div class="flex items-center gap-3">
-                    <input type="checkbox" class="w-5 h-5 accent-red-600" onchange="toggleSugestaoAdicional('${ad.id}', ${ad.preco})">
-                    <span class="text-sm font-medium text-gray-700">${ad.nome}</span>
+            <label class="flex justify-between items-center py-3 cursor-pointer">
+                <div>
+                    <div class="text-sm font-medium text-gray-800">${ad.nome}</div>
+                    <div class="text-xs text-gray-500">+ R$ ${ad.preco.toFixed(2).replace('.',',')}</div>
                 </div>
-                <span class="text-xs font-bold text-gray-500">+ R$ ${ad.preco.toFixed(2).replace('.',',')}</span>
+                <input type="checkbox" class="w-6 h-6 accent-red-600" onchange="toggleSugestaoAdicional('${ad.id}', ${ad.preco})">
             </label>
         `).join('');
         document.getElementById('secao-adicionais').classList.remove('hidden');
@@ -490,11 +503,7 @@ function abrirModalSugestoes(produto) {
         document.getElementById('secao-bebidas').classList.add('hidden');
     }
     
-    if (listaAdicionais.length === 0 && listaBebidas.length === 0) {
-        confirmarAdicaoComSugestoes();
-        return;
-    }
-    
+
     atualizarPrecoSugestoes();
     document.getElementById('modal-sugestoes').classList.remove('hidden');
     document.getElementById('modal-sugestoes').classList.add('flex');
@@ -529,6 +538,7 @@ window.toggleSugestaoBebida = function(el, id, preco) {
 function atualizarPrecoSugestoes() {
     let total = produtoBaseSendoAdicionado.preco;
     adicionaisSelecionados.forEach(a => total += a.preco);
+    total *= quantidadeProduto;
     bebidasSelecionadas.forEach(b => total += b.preco);
     
     document.getElementById('sugestao-valor-total').innerText = `R$ ${total.toFixed(2).replace('.',',')}`;
@@ -544,11 +554,13 @@ function confirmarAdicaoComSugestoes() {
         adicionaisSelecionados.forEach(a => precoFinal += a.preco);
     }
     
+    const observacao = document.getElementById('produto-observacao')?.value.trim();
+    if (observacao) nomeFinal += ` (Obs: ${observacao})`;
     carrinho.push({
         id: `${produtoBaseSendoAdicionado.id}-${Date.now()}`,
         nome: nomeFinal,
         preco: precoFinal,
-        quantidade: 1,
+        quantidade: quantidadeProduto,
         tipo: 'produto',
         imagem: produtoBaseSendoAdicionado.imagem_url
     });
