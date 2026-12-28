@@ -17,5 +17,12 @@ self.addEventListener('message', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window' }).then(cs => { if (cs.length) return cs[0].focus(); return clients.openWindow('./'); }));
+  const destino = (e.notification.data && e.notification.data.url) || './'; e.waitUntil(clients.matchAll({ type: 'window' }).then(cs => { if (cs.length) { cs[0].navigate(destino); return cs[0].focus(); } return clients.openWindow(destino); }));
+});
+
+
+self.addEventListener('push', e => {
+  let dados = { titulo: 'MultiDelivery', corpo: 'Você tem uma novidade!', url: './' };
+  try { dados = { ...dados, ...e.data.json() }; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(dados.titulo, { body: dados.corpo, icon: 'icons/icon.svg', badge: 'icons/icon.svg', vibrate: [200, 100, 200], data: { url: dados.url } }));
 });

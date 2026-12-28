@@ -792,13 +792,20 @@ async function enviarPedido() {
             status: 'Novo',
             created_at: new Date().getTime(),
             lat_cliente: latCliente || null,
-            lng_cliente: lngCliente || null
+            lng_cliente: lngCliente || null,
+            push_cliente: window.assinarPush ? await assinarPush().catch(() => null) : null
         };
 
         console.log("Salvando pedido:", pedidoDados);
         
         const docRef = await addDoc(collection(db, `pedidos_${estabelecimentoId}`), pedidoDados);
         console.log("Pedido salvo com ID:", docRef.id);
+        if (window.enviarPush) {
+            getDocs(collection(db, `push_loja_${estabelecimentoId}`)).then(snap => {
+                const subs = snap.docs.map(d => d.data().subscription).filter(Boolean);
+                if (subs.length) enviarPush(subs, '🔔 Pedido novo!', `${nome} • R$ ${total.toFixed(2).replace('.', ',')}`, `admin.html?est=${estabelecimentoId}`);
+            }).catch(() => {});
+        }
 
         if (cupomAplicado) {
             await updateDoc(doc(db, `cupons_${estabelecimentoId}`, cupomAplicado.id), { 

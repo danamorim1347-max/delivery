@@ -26,3 +26,27 @@ window.pedirPermissaoNotificacao = async function () {
   if ('Notification' in window && Notification.permission === 'default') return Notification.requestPermission();
   return ('Notification' in window) ? Notification.permission : 'denied';
 };
+
+
+// ===== Push com app fechado (Web Push + função no Netlify) =====
+window.VAPID_PUBLIC_KEY = 'BIt8eIRnL5bPt8ALV4t4ow97r47VGZUxTe2LMkPD1lLSLSm80znpznfblV86z4w0rh3qKcSHHUQXE6JfwsZv2Mg';
+window.PUSH_ENDPOINT = 'https://multidelivery-push.netlify.app/.netlify/functions/send-push';
+function urlBase64ParaUint8(base64) {
+  const padding = '='.repeat((4 - base64.length % 4) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+window.assinarPush = async function () {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  const permissao = await pedirPermissaoNotificacao();
+  if (permissao !== 'granted') return null;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ParaUint8(window.VAPID_PUBLIC_KEY) });
+  return sub.toJSON();
+};
+window.enviarPush = async function (subscriptions, titulo, corpo, url) {
+  try {
+    await fetch(window.PUSH_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscriptions, titulo, corpo, url }) });
+  } catch (e) {}
+};
