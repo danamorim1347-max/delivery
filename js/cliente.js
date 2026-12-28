@@ -461,10 +461,11 @@ function abrirModalSugestoes(produto) {
     
     document.getElementById('sugestao-titulo-produto').innerText = produto.nome;
     
-    const catAdicionais = categorias.find(c => c.nome.toLowerCase().includes('adicional') || c.nome.toLowerCase().includes('extra'));
-    const listaAdicionais = produtos.filter(p => 
-        p.disponivel !== false && 
-        p.categoria_id === catAdicionais?.id
+    const catsAdicionais = categorias.filter(c => /adicional|extra|complemento|turbine/i.test(c.nome)).map(c => c.id);
+    const listaAdicionais = produtos.filter(p =>
+        p.disponivel !== false &&
+        catsAdicionais.includes(p.categoria_id) &&
+        p.id !== produto.id
     );
     
     const containerAdicionais = document.getElementById('lista-sugestoes-adicionais');
