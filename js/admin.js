@@ -385,7 +385,34 @@ function popularSelectCategorias() { const select = document.getElementById('pro
 
 function atualizarDashboard() { const hoje = new Date(), hojeInicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()).getTime(); const pedidosHoje = pedidos.filter(p => p.created_at >= hojeInicio); const pendentes = pedidos.filter(p => p.status === 'Novo' || p.status === 'Preparando'); const faturamentoHoje = pedidosHoje.reduce((a, p) => a + (p.total || 0), 0); document.getElementById('dashboard-pedidos-hoje').innerText = pedidosHoje.length; document.getElementById('dashboard-faturamento').innerText = `R$ ${faturamentoHoje.toFixed(2).replace('.',',')}`; document.getElementById('dashboard-pendentes').innerText = pendentes.length; document.getElementById('dashboard-produtos').innerText = produtos.length; document.getElementById('dashboard-entregadores').innerText = entregadores.length; const ultimos = pedidos.slice(0, 5); const container = document.getElementById('ultimos-pedidos'); if (ultimos.length === 0) container.innerHTML = '<div class="text-center py-8 text-gray-500">Nenhum pedido</div>'; else container.innerHTML = ultimos.map(p => `<div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl"><div><div class="font-semibold text-gray-800">${p.cliente_nome || 'Cliente'}</div><div class="text-xs text-gray-500">R$ ${(p.total || 0).toFixed(2)} - ${p.status}</div></div><button onclick="verDetalhesPedido('${p.id}')" class="text-blue-500 text-sm">Ver</button></div>`).join(''); }
 
-async function iniciarListenerPedidos() { if (pedidosListener) pedidosListener(); const q = query(collection(db, `pedidos_${estabelecimentoId}`), orderBy("created_at", "desc")); pedidosListener = onSnapshot(q, (snapshot) => { pedidos = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); renderPedidos(); atualizarDashboard(); }); }
+let pedidosConhecidos = null;
+function tocarAlertaPedido() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.35, 0.7].forEach(atraso => {
+            const osc = ctx.createOscillator(); const ganho = ctx.createGain();
+            osc.frequency.value = 880; osc.connect(ganho); ganho.connect(ctx.destination);
+            ganho.gain.setValueAtTime(0.25, ctx.currentTime + atraso);
+            ganho.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + atraso + 0.3);
+            osc.start(ctx.currentTime + atraso); osc.stop(ctx.currentTime + atraso + 0.3);
+        });
+    } catch (e) {}
+}
+function avisarPedidoNovo(pedido) {
+    tocarAlertaPedido();
+    mostrarToast(`🔔 Pedido novo de ${pedido.cliente_nome || 'cliente'}: R$ ${(pedido.total || 0).toFixed(2).replace('.', ',')}`, 'success');
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('🔔 Pedido novo!', { body: `${pedido.cliente_nome || 'Cliente'} • R$ ${(pedido.total || 0).toFixed(2).replace('.', ',')}` });
+    }
+    const tituloOriginal = document.title; let piscadas = 0;
+    const intervalo = setInterval(() => { document.title = piscadas % 2 ? tituloOriginal : '🔔 PEDIDO NOVO!'; if (++piscadas > 9) { clearInterval(intervalo); document.title = tituloOriginal; } }, 700);
+}
+async function ativarAvisosPedidos() {
+    tocarAlertaPedido();
+    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+    mostrarToast('🔔 Avisos de pedido novo ativados', 'success');
+}
+async function iniciarListenerPedidos() { if (pedidosListener) pedidosListener(); const q = query(collection(db, `pedidos_${estabelecimentoId}`), orderBy("created_at", "desc")); pedidosListener = onSnapshot(q, (snapshot) => { const novos = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); if (pedidosConhecidos) { novos.filter(p => p.status === 'Novo' && !pedidosConhecidos.has(p.id)).forEach(avisarPedidoNovo); } pedidosConhecidos = new Set(novos.map(p => p.id)); pedidos = novos; renderPedidos(); atualizarDashboard(); }); }
 
 function renderPedidos() { 
     let filtrados = filtroPedidosAtual === 'todos' ? pedidos : pedidos.filter(p => p.status === filtroPedidosAtual); 
@@ -450,7 +477,32 @@ function fecharModalCupom() { document.getElementById('modal-cupom').classList.a
 
 function filtrarPedidos(filtro) { filtroPedidosAtual = filtro; ['todos','Novo','Preparando','Pronto','Entregue','Cancelado'].forEach(f => { const btn = document.getElementById(`filtro-${f}`); if(btn) btn.className = f === filtro ? "px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white whitespace-nowrap" : "px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700 whitespace-nowrap"; }); renderPedidos(); }
 function filtrarCardapio(filtro) { filtroCardapioAtual = filtro; document.getElementById('cat-filtro-todos').className = filtro === 'todos' ? "px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white whitespace-nowrap" : "px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 whitespace-nowrap"; document.getElementById('cat-filtro-destaques').className = filtro === 'destaques' ? "px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white whitespace-nowrap" : "px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 whitespace-nowrap"; categorias.forEach(cat => { const btn = document.getElementById(`cat-filtro-${cat.id}`); if(btn) btn.className = filtro === cat.id ? "px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white whitespace-nowrap" : "px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 whitespace-nowrap"; }); renderProdutos(); }
-function switchTab(tab) { ['dashboard','pedidos','entregadores','promocoes','cardapio','categorias','cupons','config','cliente'].forEach(t => { const btn = document.getElementById(`tab-${t}`); const sec = document.getElementById(`sec-${t}`); if(btn) btn.className = t === tab ? "px-4 py-3 text-sm font-semibold tab-active whitespace-nowrap" : "px-4 py-3 text-sm font-semibold text-gray-500 hover:text-gray-700 whitespace-nowrap"; if(sec) sec.classList.toggle('hidden', t !== tab); }); if(tab === 'cupons') renderCupons(); if(tab === 'entregadores') renderEntregadores(); if(tab === 'promocoes') renderPromocoes(); }
+
+let periodoRelatorio = 1;
+function renderRelatorio(dias) {
+    if (dias) periodoRelatorio = dias;
+    [1, 7, 30].forEach(d => { const btn = document.getElementById(`rel-${d}`); if (btn) btn.className = d === periodoRelatorio ? "px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white" : "px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-200 text-gray-700"; });
+    const inicio = new Date(); inicio.setHours(0, 0, 0, 0); inicio.setDate(inicio.getDate() - (periodoRelatorio - 1));
+    const doPeriodo = pedidos.filter(p => p.created_at >= inicio.getTime() && p.status !== 'Cancelado');
+    const faturamento = doPeriodo.reduce((a, p) => a + (p.total || 0), 0);
+    const ticket = doPeriodo.length ? faturamento / doPeriodo.length : 0;
+    const fmt = v => `R$ ${v.toFixed(2).replace('.', ',')}`;
+    document.getElementById('rel-faturamento').innerText = fmt(faturamento);
+    document.getElementById('rel-pedidos').innerText = doPeriodo.length;
+    document.getElementById('rel-ticket').innerText = fmt(ticket);
+    const porProduto = {};
+    doPeriodo.forEach(p => (p.itens || []).forEach(i => { porProduto[i.nome] = (porProduto[i.nome] || 0) + (i.quantidade || 1); }));
+    const top = Object.entries(porProduto).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    document.getElementById('rel-top-produtos').innerHTML = top.length ? top.map(([nome, qtd], i) => `<div class="flex justify-between py-2 border-b border-gray-100 last:border-0"><span class="text-sm text-gray-700">${i + 1}. ${nome}</span><span class="text-sm font-semibold text-gray-800">${qtd}x</span></div>`).join('') : '<div class="text-center py-6 text-gray-500 text-sm">Nenhuma venda no período</div>';
+    const porPagamento = {};
+    doPeriodo.forEach(p => { const forma = p.pagamento || 'Não informado'; porPagamento[forma] = (porPagamento[forma] || 0) + (p.total || 0); });
+    document.getElementById('rel-pagamentos').innerHTML = Object.keys(porPagamento).length ? Object.entries(porPagamento).sort((a, b) => b[1] - a[1]).map(([forma, valor]) => `<div class="flex justify-between py-2 border-b border-gray-100 last:border-0"><span class="text-sm text-gray-700">${forma}</span><span class="text-sm font-semibold text-gray-800">${fmt(valor)}</span></div>`).join('') : '<div class="text-center py-6 text-gray-500 text-sm">Nenhuma venda no período</div>';
+    const porDia = {};
+    doPeriodo.forEach(p => { const dia = new Date(p.created_at).toLocaleDateString('pt-BR'); porDia[dia] = (porDia[dia] || 0) + (p.total || 0); });
+    document.getElementById('rel-por-dia').innerHTML = Object.keys(porDia).length ? Object.entries(porDia).map(([dia, valor]) => `<div class="flex justify-between py-2 border-b border-gray-100 last:border-0"><span class="text-sm text-gray-700">${dia}</span><span class="text-sm font-semibold text-gray-800">${fmt(valor)}</span></div>`).join('') : '<div class="text-center py-6 text-gray-500 text-sm">Nenhuma venda no período</div>';
+}
+
+function switchTab(tab) { ['dashboard','pedidos','relatorios','entregadores','promocoes','cardapio','categorias','cupons','config','cliente'].forEach(t => { const btn = document.getElementById(`tab-${t}`); const sec = document.getElementById(`sec-${t}`); if(btn) btn.className = t === tab ? "px-4 py-3 text-sm font-semibold tab-active whitespace-nowrap" : "px-4 py-3 text-sm font-semibold text-gray-500 hover:text-gray-700 whitespace-nowrap"; if(sec) sec.classList.toggle('hidden', t !== tab); }); if(tab === 'cupons') renderCupons(); if(tab === 'entregadores') renderEntregadores(); if(tab === 'promocoes') renderPromocoes(); if(tab === 'relatorios') renderRelatorio(); }
 function copiarLinkCliente() { const link = document.getElementById('cliente-link').innerText; navigator.clipboard.writeText(link); mostrarToast("Link copiado!", 'success'); }
 async function sairAdmin() { await signOut(auth); location.reload(); }
 
@@ -471,3 +523,7 @@ window.uploadImagemProduto = window.uploadImagemProduto;
 window.uploadImagemPromocao = window.uploadImagemPromocao;
 
 init();
+
+window.iconePadrao = iconePadrao;
+window.renderRelatorio = renderRelatorio;
+window.ativarAvisosPedidos = ativarAvisosPedidos;
