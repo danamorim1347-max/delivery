@@ -818,6 +818,13 @@ function atualizarStatusAcompanhamento(pedido) {
     document.getElementById('status-mensagem').innerHTML = info.mensagem; 
 }
 
+function avisarLojaWhatsApp() {
+    const numero = (config.whatsapp || estabelecimento?.whatsapp || '').replace(/\D/g, '');
+    if (!numero) { mostrarToast('Loja sem WhatsApp cadastrado', 'error'); return; }
+    const texto = encodeURIComponent(`Olá! Acabei de fazer o pedido #${(currentPedidoId || '').slice(-6)} pelo cardápio online. Podem confirmar, por favor?`);
+    window.open(`https://wa.me/55${numero}?text=${texto}`, '_blank');
+}
+
 function fecharAcompanhamento() { 
     if (pedidoListener) pedidoListener(); 
     pedidoListener = null; 
@@ -920,6 +927,8 @@ window.toggleSugestaoAdicional = toggleSugestaoAdicional;
 window.toggleSugestaoBebida = toggleSugestaoBebida;
 window.fecharModalSugestoes = fecharModalSugestoes;
 window.fecharModalTamanhos = fecharModalTamanhos;
+window.iconePadrao = iconePadrao;
+window.avisarLojaWhatsApp = avisarLojaWhatsApp;
 window.confirmarAdicaoComSugestoes = confirmarAdicaoComSugestoes;
 window.abrirModalSugestoesComProduto = abrirModalSugestoesComProduto;
 window.selecionarTamanhoESugestoes = selecionarTamanhoESugestoes;
