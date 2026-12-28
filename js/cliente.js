@@ -309,6 +309,12 @@ function renderCategorias() {
   container.innerHTML = html;
 }
 
+function filtrarCategoria(categoriaId) {
+  categoriaAtual = categoriaId;
+  renderCategorias();
+  renderProdutos();
+}
+
 function renderProdutos() {
   let filtrados = categoriaAtual === 'todos' ? produtos : produtos.filter(p => p.categoria_id === categoriaAtual);
   filtrados = filtrados.filter(p => p.disponivel !== false);
