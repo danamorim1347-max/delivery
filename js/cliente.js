@@ -3,7 +3,7 @@ import { aplicarIdentidadeLoja } from "./identidade-loja.js";
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 function iconePadrao() {
-  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', sorveteria: '🍦', padaria: '🥖', mercado: '🛒', farmacia: '💊', bebidas: '🍺', japonesa: '🍣', marmita: '🍱', doceria: '🧁', petshop: '🐶', floricultura: '🌸', outro: '📦' };
+  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', churrascaria: '🥩', sorveteria: '🍦', padaria: '🥖', mercado: '🛒', farmacia: '💊', bebidas: '🍺', japonesa: '🍣', marmita: '🍱', doceria: '🧁', petshop: '🐶', floricultura: '🌸', outro: '📦' };
   const emoji = icones[estabelecimento?.tipo] || '🍽️';
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='100%' height='100%' fill='%23fef2f2'/><text x='50%' y='55%' font-size='180' text-anchor='middle'>${emoji}</text></svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/%2523/g, '%23');
@@ -143,7 +143,7 @@ async function init() {
             atualizarCarrinhoUI();
             mostrarBannerRepetir();
             
-            if (config.montador_ativado !== false && (estabelecimento?.tipo === 'pizzaria' || estabelecimento?.tipo === 'hamburgueria')) {
+            if (config.montador_ativado !== false && ['pizzaria','hamburgueria','acai','churrascaria','restaurante','marmita','japonesa','sorveteria','doceria','padaria'].includes(estabelecimento?.tipo)) {
                 document.getElementById('btn-montar-container').classList.remove('hidden');
             }
         }
@@ -1156,3 +1156,30 @@ window.soSistemaEscolha = function() {
     document.getElementById('modal-escolha-envio').classList.add('hidden');
     mostrarToast('Pedido enviado pelo sistema! ✅', 'success');
 };
+
+
+function abrirMontadorGenerico(tipo) {
+  const titulos = { acai: 'Monte seu Açaí 🥤', churrascaria: 'Monte seu Churrasco 🥩', restaurante: 'Monte seu Prato 🍽️', marmita: 'Monte sua Marmita 🍱', japonesa: 'Monte seu Combo 🍣', sorveteria: 'Monte seu Sorvete 🍦', doceria: 'Monte seu Doce 🧁', padaria: 'Monte seu Lanche 🥖' };
+  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
+  const bases = produtos.filter(p => p.disponivel !== false && !idsFora.includes(p.categoria_id));
+  const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
+  document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
+    <h3 class="font-bold text-lg">${titulos[tipo] || 'Monte seu Pedido'}</h3>
+    <div><label class="text-sm font-semibold">Escolha a base</label>
+      <div class="mt-2 divide-y divide-gray-100">${bases.length ? bases.map((b, i) => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${b.nome} <span class="text-gray-400">R$ ${(b.preco || 0).toFixed(2).replace('.', ',')}</span></span><input type="radio" name="montador-base" class="montador-base w-5 h-5 accent-red-600" value="${b.nome}" data-preco="${b.preco || 0}" ${i === 0 ? 'checked' : ''}></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum produto cadastrado ainda.</p>'}</div></div>
+    ${adicionais.length ? `<div><label class="text-sm font-semibold">Adicionais</label><div class="mt-2 divide-y divide-gray-100">${adicionais.map(a => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${a.nome} <span class="text-gray-400">+ R$ ${a.preco.toFixed(2).replace('.', ',')}</span></span><input type="checkbox" class="montador-adicional w-5 h-5 accent-red-600" value="${a.nome}" data-preco="${a.preco}"></label>`).join('')}</div></div>` : ''}
+    <div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 0,00</span></div></div>
+  </div>`;
+  const atualizarPreco = () => {
+      const base = document.querySelector('.montador-base:checked');
+      let total = parseFloat(base?.getAttribute('data-preco') || 0);
+      const ads = [...document.querySelectorAll('.montador-adicional:checked')];
+      ads.forEach(cb => total += parseFloat(cb.getAttribute('data-preco') || 0));
+      document.getElementById('montador-preco').innerHTML = `R$ ${total.toFixed(2).replace('.', ',')}`;
+      window.montagemAtual = { total, sabor: base?.value || '', adicionais: ads.map(cb => cb.value) };
+  };
+  document.querySelectorAll('.montador-base, .montador-adicional').forEach(el => el.addEventListener('change', atualizarPreco));
+  atualizarPreco();
+  document.getElementById('modal-montador').classList.remove('hidden');
+  document.getElementById('modal-montador').classList.add('flex');
+}

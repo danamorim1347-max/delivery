@@ -4,7 +4,7 @@ import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc,
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 function iconePadrao() {
-  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', sorveteria: '🍦', padaria: '🥖', mercado: '🛒', farmacia: '💊', bebidas: '🍺', japonesa: '🍣', marmita: '🍱', doceria: '🧁', petshop: '🐶', floricultura: '🌸', outro: '📦' };
+  const icones = { pizzaria: '🍕', hamburgueria: '🍔', acai: '🥤', restaurante: '🍽️', churrascaria: '🥩', sorveteria: '🍦', padaria: '🥖', mercado: '🛒', farmacia: '💊', bebidas: '🍺', japonesa: '🍣', marmita: '🍱', doceria: '🧁', petshop: '🐶', floricultura: '🌸', outro: '📦' };
   const emoji = icones[estabelecimento?.tipo] || '🍽️';
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='100%' height='100%' fill='%23fef2f2'/><text x='50%' y='55%' font-size='180' text-anchor='middle'>${emoji}</text></svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/%2523/g, '%23');
@@ -253,6 +253,7 @@ async function finalizarCadastro() {
             hamburgueria: ["Destaques", "Hambúrgueres", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
             acai: ["Destaques", "Açaí", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
             restaurante: ["Destaques", "Pratos Principais", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
+            churrascaria: ["Destaques", "Carnes", "Espetinhos", "Porções", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
             sorveteria: ["Destaques", "Sorvetes", "Picolés", "Adicionais", "Bebidas"],
             padaria: ["Destaques", "Pães", "Salgados", "Doces", "Adicionais", "Bebidas"],
             mercado: ["Destaques", "Mercearia", "Hortifruti", "Carnes", "Bebidas", "Limpeza", "Higiene"],
@@ -613,6 +614,7 @@ async function garantirCategoriasPadrao() {
             hamburgueria: ["Destaques", "Hambúrgueres", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
             acai: ["Destaques", "Açaí", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
             restaurante: ["Destaques", "Pratos Principais", "Combos", "Porções", "Adicionais", "Bebidas", "Sobremesas"],
+            churrascaria: ["Destaques", "Carnes", "Espetinhos", "Porções", "Combos", "Adicionais", "Bebidas", "Sobremesas"],
             sorveteria: ["Destaques", "Sorvetes", "Picolés", "Adicionais", "Bebidas"],
             padaria: ["Destaques", "Pães", "Salgados", "Doces", "Adicionais", "Bebidas"],
             mercado: ["Destaques", "Mercearia", "Hortifruti", "Carnes", "Bebidas", "Limpeza", "Higiene"],
