@@ -668,3 +668,33 @@ function preencherTamanhosProduto(tamanhos) {
         document.getElementById(`tam-preco-${i}`).value = tamanhos?.[i]?.preco || '';
     }
 }
+
+// Importar cardápio (arquivo JSON com categorias e produtos) — serviço de montagem
+async function importarCardapio(event) {
+  const arquivo = event.target.files[0]; if (!arquivo) return;
+  try {
+    const dados = JSON.parse(await arquivo.text());
+    if (!confirm(`Importar ${(dados.produtos||[]).length} produtos para esta loja?`)) return;
+    const mapaCat = {};
+    for (const nome of (dados.categorias || [])) {
+      let cat = categorias.find(c => c.nome.toLowerCase() === nome.toLowerCase());
+      if (!cat) { const ref = await addDoc(collection(db, `categorias_${estabelecimento.id}`), { nome, ordem: categorias.length + 1, ativo: true }); cat = { id: ref.id, nome }; categorias.push(cat); }
+      mapaCat[nome] = cat.id;
+    }
+    let ok = 0;
+    for (const prod of (dados.produtos || [])) {
+      await addDoc(collection(db, `produtos_${estabelecimento.id}`), {
+        nome: prod.nome, descricao: prod.descricao || '', preco: prod.preco || 0,
+        preco_original: prod.preco_original || null, imagem_url: prod.imagem_url || '',
+        categoria_id: mapaCat[prod.categoria] || '', disponivel: true,
+        destaque: !!prod.destaque, sugestao: !!prod.sugestao,
+        tamanhos: prod.tamanhos || [], created_at: new Date().toISOString()
+      });
+      ok++;
+    }
+    mostrarToast(`✅ ${ok} produtos importados!`, 'success');
+    await carregarCategorias(); await carregarProdutos();
+  } catch (e) { mostrarToast('Erro ao importar: ' + e.message, 'error'); }
+  event.target.value = '';
+}
+window.importarCardapio = importarCardapio;
