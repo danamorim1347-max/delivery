@@ -675,6 +675,12 @@ async function importarCardapio(event) {
   try {
     const dados = JSON.parse(await arquivo.text());
     if (!confirm(`Importar ${(dados.produtos||[]).length} produtos para esta loja?`)) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'importando-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,.85);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:16px';
+    overlay.innerHTML = '<div style="width:56px;height:56px;border:6px solid rgba(255,255,255,.2);border-top-color:#FF6A00;border-radius:50%;animation:spin 0.8s linear infinite"></div><div style="font-weight:800;font-size:18px">Importando cardápio...</div><div id="importando-progresso" style="font-size:14px;opacity:.8">Preparando categorias</div><style>@keyframes spin{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(overlay);
+    const progresso = (txt) => { const el = document.getElementById('importando-progresso'); if (el) el.textContent = txt; };
     const mapaCat = {};
     for (const nome of (dados.categorias || [])) {
       let cat = categorias.find(c => c.nome.toLowerCase() === nome.toLowerCase());
@@ -683,6 +689,10 @@ async function importarCardapio(event) {
     }
     let ok = 0;
     for (const prod of (dados.produtos || [])) {
+      progresso(`Importando ${ok + 1} de ${(dados.produtos || []).length}: ${prod.nome}`);
+      if (/promo/i.test(prod.categoria || '')) {
+        await addDoc(collection(db, `promocoes_${estabelecimento.id}`), { titulo: prod.nome, descricao: prod.descricao || '', preco: prod.preco || 0, preco_original: prod.preco_original || 0, imagem_url: prod.imagem_url || '', ativa: true, created_at: Date.now() });
+      }
       await addDoc(collection(db, `produtos_${estabelecimento.id}`), {
         nome: prod.nome, descricao: prod.descricao || '', preco: prod.preco || 0,
         preco_original: prod.preco_original || null, imagem_url: prod.imagem_url || '',
@@ -692,9 +702,17 @@ async function importarCardapio(event) {
       });
       ok++;
     }
-    mostrarToast(`✅ ${ok} produtos importados!`, 'success');
+    progresso('Limpando categorias vazias...');
     await carregarCategorias(); await carregarProdutos();
-  } catch (e) { mostrarToast('Erro ao importar: ' + e.message, 'error'); }
+    for (const cat of [...categorias]) {
+      if (!produtos.some(pr => pr.categoria_id === cat.id)) {
+        try { await deleteDoc(doc(db, `categorias_${estabelecimento.id}`, cat.id)); } catch(e) {}
+      }
+    }
+    await carregarCategorias(); await carregarProdutos(); await carregarPromocoes();
+    document.getElementById('importando-overlay')?.remove();
+    mostrarToast(`✅ ${ok} produtos importados!`, 'success');
+  } catch (e) { document.getElementById('importando-overlay')?.remove(); mostrarToast('Erro ao importar: ' + e.message, 'error'); }
   event.target.value = '';
 }
 window.importarCardapio = importarCardapio;
