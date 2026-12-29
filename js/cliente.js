@@ -372,7 +372,7 @@ function buscarProduto(termo) {
 
 function cardProduto(produto) {
   const esgotado = produto.disponivel === false;
-  const temTamanhos = config.tamanhos_ativados !== false && (produto.tamanhos && produto.tamanhos.length > 0);
+  const temTamanhos = config.tamanhos_ativados === true && (produto.tamanhos && produto.tamanhos.length > 0);
   const precoDisplay = temTamanhos ? 'A partir de' : `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
   const ehBebida = /bebida/i.test(categorias.find(c => c.id === produto.categoria_id)?.nome || '');
   const clique = esgotado ? '' : ehBebida ? '' : `onclick="abrirModalSugestoesComProduto('${produto.id}')"`;
@@ -423,7 +423,7 @@ function abrirSelecaoTamanhos(produtoId) {
   const produto = produtos.find(p => p.id === produtoId);
   if (!produto) return;
   
-  const tamanhos = (produto.tamanhos || []).filter(t => t.preco > 0);
+  const tamanhos = config.tamanhos_ativados === true ? (produto.tamanhos || []).filter(t => t.preco > 0) : [];
   if (!tamanhos.length) { abrirModalSugestoes(produto); return; }
   
   const container = document.getElementById('tamanhos-conteudo');
@@ -485,7 +485,7 @@ function abrirModalSugestoes(produto) {
     document.getElementById('produto-preco').innerText = `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
     
     document.getElementById('sugestao-titulo-produto').innerText = produto.nome;
-    const tamanhosProduto = config.tamanhos_ativados === false ? [] : (produto.tamanhos || []).filter(x => x.preco > 0);
+    const tamanhosProduto = config.tamanhos_ativados !== true ? [] : (produto.tamanhos || []).filter(x => x.preco > 0);
     tamanhoSelecionado = tamanhosProduto[0] || null;
     if (tamanhosProduto.length) {
         document.getElementById('produto-preco').innerText = `R$ ${tamanhosProduto[0].preco.toFixed(2).replace('.', ',')}`;
@@ -1007,7 +1007,7 @@ function abrirMontadorPizza() {
   const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
   document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
     <h3 class="font-bold text-lg">Monte sua Pizza 🍕</h3>
-    ${sabores.some(s => (s.tamanhos || []).some(x => x.preco > 0)) ? `<div><label class="text-sm font-semibold">Tamanho</label>
+    ${config.tamanhos_ativados === true && sabores.some(s => (s.tamanhos || []).some(x => x.preco > 0)) ? `<div><label class="text-sm font-semibold">Tamanho</label>
       <select id="montador-tamanho" class="w-full mt-1 p-3 border rounded-xl">` : '<select id="montador-tamanho" class="hidden">'}
         ${(() => { const precos = sabores.flatMap(s => (s.tamanhos || []).filter(x => x.preco > 0)); const nomes = [...new Set(precos.map(x => x.nome))]; if (!nomes.length) return `<option value="Único" data-preco="${Math.min(...sabores.map(s => s.preco || 0)) || 0}">Tamanho único</option>`; return nomes.map((nome, i) => { const menor = Math.min(...precos.filter(x => x.nome === nome).map(x => x.preco)); return `<option value="${nome}" data-preco="${menor}" ${i === 1 ? 'selected' : ''}>${nome} - a partir de R$ ${menor.toFixed(2).replace('.', ',')}</option>`; }).join(''); })()}
       </select>${sabores.some(s => (s.tamanhos || []).some(x => x.preco > 0)) ? '</div>' : ''}
