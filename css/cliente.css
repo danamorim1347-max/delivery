@@ -107,3 +107,7 @@
 
 #promocoes-container { overflow:hidden; }
 #carrossel-promocoes .carrossel-item { width:240px; flex:0 0 240px; }
+
+#carrossel-promocoes { touch-action: pan-y; }
+#carrossel-promocoes .carrossel-item { cursor:pointer; pointer-events:auto; }
+#promocoes-container:hover #carrossel-promocoes, #promocoes-container:active #carrossel-promocoes { animation-play-state: paused; }
