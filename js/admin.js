@@ -658,7 +658,10 @@ window.uploadLogoLoja = async function(input) {
         mostrarToast('Foto pronta! Toque em Salvar para confirmar.', 'success');
     } catch (e) { mostrarToast('Erro na foto: ' + e.message, 'error'); }
 };
+function toggleTamanhosProduto() { document.getElementById('tamanhos-campos').classList.toggle('hidden', !document.getElementById('produto-tamanhos-ativo').checked); }
+window.toggleTamanhosProduto = toggleTamanhosProduto;
 function lerTamanhosProduto() {
+    if (!document.getElementById('produto-tamanhos-ativo').checked) return [];
     const tamanhos = [];
     for (let i = 0; i < 3; i++) {
         const nome = document.getElementById(`tam-nome-${i}`).value.trim();
@@ -668,6 +671,8 @@ function lerTamanhosProduto() {
     return tamanhos;
 }
 function preencherTamanhosProduto(tamanhos) {
+    document.getElementById('produto-tamanhos-ativo').checked = !!(tamanhos && tamanhos.length);
+    toggleTamanhosProduto();
     const padrao = ['Pequeno', 'Médio', 'Grande'];
     for (let i = 0; i < 3; i++) {
         document.getElementById(`tam-nome-${i}`).value = tamanhos?.[i]?.nome || padrao[i];
