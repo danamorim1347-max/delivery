@@ -201,7 +201,7 @@ function renderPromocoes() {
     }
     containerPai.classList.remove('hidden');
     container.innerHTML = ativas.map(p => `
-        <div class="carrossel-item bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl overflow-hidden shadow-lg" onclick="adicionarPromocaoAoCarrinho('${p.id}')">
+        <div class="carrossel-item bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl overflow-hidden shadow-lg" onclick="abrirPromocao('${p.id}')">
             <img src="${p.imagem_url || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400'}" class="w-full h-28 object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
             <div class="p-3">
                 <h4 class="font-bold text-sm">${p.titulo}</h4>
@@ -1202,3 +1202,27 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (btn && /adicionar/i.test(btn.textContent || '')) animarParaCarrinho(btn);
 });
+
+// Abrir promoção: detalhes + sugestões (bebidas com botão Adicionar) antes do carrinho
+let promocaoAtual = null;
+function abrirPromocao(id) {
+  promocaoAtual = promocoes.find(p => p.id === id);
+  if (!promocaoAtual) return;
+  const idsBebidas = categorias.filter(c => /bebida/i.test(c.nome)).map(c => c.id);
+  const bebidas = produtos.filter(pr => idsBebidas.includes(pr.categoria_id) && pr.disponivel !== false);
+  let modal = document.getElementById('modal-promocao-detalhe');
+  if (!modal) { modal = document.createElement('div'); modal.id = 'modal-promocao-detalhe'; document.body.appendChild(modal); }
+  modal.className = 'fixed inset-0 bg-black/80 z-[1000] flex items-end justify-center';
+  modal.innerHTML = `<div class="bg-white w-full max-w-md rounded-t-3xl max-h-[90vh] overflow-y-auto" style="animation:promo-entrada .35s ease both">
+    <div class="relative"><img src="${promocaoAtual.imagem_url || iconePadrao()}" class="w-full h-52 object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
+    <button onclick="document.getElementById('modal-promocao-detalhe').remove()" class="absolute top-3 right-3 bg-white w-9 h-9 rounded-full font-bold shadow">✕</button>
+    <span class="badge-promocao absolute bottom-3 left-3">🔥 Promoção</span></div>
+    <div class="p-5">
+      <h3 class="font-extrabold text-xl">${promocaoAtual.titulo}</h3>
+      <p class="text-sm text-gray-500 mt-1">${promocaoAtual.descricao || ''}</p>
+      <div class="flex items-center gap-2 mt-3"><span class="text-2xl font-black text-red-600">R$ ${(promocaoAtual.preco||0).toFixed(2).replace('.',',')}</span>${promocaoAtual.preco_original ? `<span class="line-through text-gray-400">R$ ${promocaoAtual.preco_original.toFixed(2).replace('.',',')}</span>` : ''}</div>
+      ${bebidas.length ? `<h4 class="font-bold mt-6 mb-2">🥤 Que tal uma bebida?</h4><div class="space-y-2">${bebidas.map(b => `<div class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3"><img src="${b.imagem_url || iconePadrao()}" class="w-12 h-12 rounded-xl object-cover" onerror="this.onerror=null;this.src=iconePadrao()"><div class="flex-1"><div class="text-sm font-bold">${b.nome}</div><div class="text-sm text-red-600 font-bold">R$ ${(b.preco||0).toFixed(2).replace('.',',')}</div></div><button onclick="adicionarSugestaoCarrinho('${b.id}');animarParaCarrinho(this)" class="bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-bold">+ Adicionar</button></div>`).join('')}</div>` : ''}
+      <button onclick="adicionarPromocaoAoCarrinho('${promocaoAtual.id}');animarParaCarrinho(this);document.getElementById('modal-promocao-detalhe').remove()" class="w-full bg-red-600 text-white py-4 rounded-2xl font-extrabold mt-6">Adicionar promoção ao carrinho</button>
+    </div></div>`;
+}
+window.abrirPromocao = abrirPromocao;
