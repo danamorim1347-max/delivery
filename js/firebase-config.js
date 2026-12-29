@@ -1,4 +1,4 @@
-// Configuração única do Firebase do MultiDelivery.
+// Configuração única do Firebase do XMenu.
 // A apiKey identifica o projeto; quem protege os dados são as regras
 // do Firestore/Storage (firestore.rules e storage.rules) e o login.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";

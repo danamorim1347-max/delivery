@@ -515,7 +515,7 @@ async function atualizarStatusPedido(id, status) {
     const pedido = pedidos.find(p => p.id === id);
     if (pedido?.push_cliente && window.enviarPush) {
         const textos = { 'Preparando': '🔪 Seu pedido está sendo preparado!', 'Pronto': '✅ Seu pedido está pronto!', 'Entregue': '🎉 Pedido entregue. Obrigado!', 'Cancelado': '❌ Seu pedido foi cancelado.' };
-        if (textos[status]) enviarPush([pedido.push_cliente], textos[status], estabelecimento?.nome || 'MultiDelivery', `cliente.html?est=${estabelecimentoId}&pedido=${id}`);
+        if (textos[status]) enviarPush([pedido.push_cliente], textos[status], estabelecimento?.nome || 'XMenu', `cliente.html?est=${estabelecimentoId}&pedido=${id}`);
     }
 }
 

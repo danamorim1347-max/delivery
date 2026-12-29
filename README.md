@@ -1,4 +1,4 @@
-# MultiDelivery
+# XMenu
 
 Sistema de delivery para vários estabelecimentos: o dono da plataforma
 cadastra as lojas e planos, cada loja gerencia o próprio cardápio e
