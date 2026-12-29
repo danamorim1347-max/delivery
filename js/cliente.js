@@ -284,7 +284,7 @@ async function carregarConfiguracoes() {
           document.getElementById('cliente-endereco').innerText = config.endereco || 'Endereço não informado'; 
           document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35;
           document.getElementById('info-minimo').innerText = `R$ ${(config.pedido_minimo || 35).toFixed(2).replace('.', ',')}`;
-          if (config.tempo_entrega) document.getElementById('info-tempo').innerText = config.tempo_entrega;
+          if (config.tempo_entrega) (()=>{const av=document.getElementById('info-avaliacao'); if(av && config.avaliacao) av.textContent='⭐ '+config.avaliacao+(config.avaliacoes?' ('+config.avaliacoes+')':'');})(); document.getElementById('info-tempo').innerText = config.tempo_entrega;
           if (config.taxa_base) document.getElementById('info-taxa').innerText = `a partir de R$ ${config.taxa_base.toFixed(2).replace('.', ',')}`; 
       } 
   } catch (error) { console.error("Erro ao carregar configurações:", error); throw error; }
@@ -354,7 +354,8 @@ function renderCategorias() {
   const container = document.getElementById('categorias-lista');
   let html = favoritos().length ? `<button onclick="filtrarCategoria('favoritos')" id="cat-favoritos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'favoritos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">❤️ Favoritos</button>` : '';
   html += `<button onclick="filtrarCategoria('todos')"  id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
-  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome) && produtos.some(pr => pr.categoria_id === c.id)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
+  const emojiCat = (nome) => /pizza/i.test(nome) ? '🍕' : /hamb|burger|lanche/i.test(nome) ? '🍔' : /bebida|suco|refri/i.test(nome) ? '🥤' : /doce|sobremesa|sorvete|açaí|acai/i.test(nome) ? '🍦' : /promo|combo/i.test(nome) ? '🔥' : /marmita|prato|restaurante/i.test(nome) ? '🍱' : /churrasco|carne|espeto/i.test(nome) ? '🥩' : /japon|sushi/i.test(nome) ? '🍣' : /mercado/i.test(nome) ? '🛒' : /farm/i.test(nome) ? '💊' : '🍽️';
+  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome) && produtos.some(pr => pr.categoria_id === c.id)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="flex flex-col items-center gap-1 shrink-0"><span class="w-14 h-14 rounded-full flex items-center justify-center text-2xl ${categoriaAtual === cat.id ? 'bg-red-600 ring-4 ring-red-200' : 'bg-orange-50'}">${emojiCat(cat.nome)}</span><span class="text-[11px] font-semibold ${categoriaAtual === cat.id ? 'text-red-600' : 'text-gray-600'}">${cat.nome}</span></button>`);
   container.innerHTML = html;
 }
 
@@ -723,9 +724,9 @@ function renderCheckoutItens() { const container = document.getElementById('chec
 
 function setModoConsumo(modo) { 
   modoConsumo = modo; 
-  ['delivery','retirada','local'].forEach(m => { const btn = document.getElementById(`modo-${m}`); if (btn) btn.className = m === modo ? "py-3 rounded-xl text-sm font-semibold bg-red-600 text-white" : "py-3 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600"; }); 
+  ['delivery','retirada','local','sem-contato'].forEach(m => { const btn = document.getElementById(`modo-${m}`); if (btn) btn.className = m === modo ? "py-3 rounded-xl text-sm font-semibold bg-red-600 text-white" : "py-3 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600"; }); 
   const enderecoGroup = document.getElementById('endereco-group'); 
-  if (modo === 'delivery') {
+  if (modo === 'delivery' || modo === 'sem-contato') {
       enderecoGroup.classList.remove('hidden');
       localizacaoObtida = false;
   setTimeout(() => { if (!localizacaoObtida) obterLocalizacao(); }, 400);
