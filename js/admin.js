@@ -205,9 +205,11 @@ async function init() {
                 ll.src = logoLoja; ll.classList.remove('hidden');
                 document.getElementById('login-emoji').classList.add('hidden');
                 aplicarIdentidadeLoja(nomeLoja, logoLoja, window.location.href);
+                const al = document.getElementById('admin-logo'); if (al) al.src = logoLoja;
+                const an = document.getElementById('admin-nome'); if (an && nomeLoja) an.innerText = nomeLoja;
             }
         } catch(e) {}
-        if (estabelecimento.admin_uid) { document.getElementById('view-register').classList.add('hidden'); document.getElementById('view-login').classList.remove('hidden'); }
+        if (estabelecimento.admin_uid) { document.getElementById('view-register').classList.add('hidden'); }
         else { document.getElementById('view-register').classList.remove('hidden'); document.getElementById('view-login').classList.add('hidden'); }
     }
     
