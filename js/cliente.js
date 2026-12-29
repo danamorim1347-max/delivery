@@ -354,7 +354,7 @@ function renderCategorias() {
   const container = document.getElementById('categorias-lista');
   let html = favoritos().length ? `<button onclick="filtrarCategoria('favoritos')" id="cat-favoritos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'favoritos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">❤️ Favoritos</button>` : '';
   html += `<button onclick="filtrarCategoria('todos')"  id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
-  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
+  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome) && produtos.some(pr => pr.categoria_id === c.id)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
   container.innerHTML = html;
 }
 
