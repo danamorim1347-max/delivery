@@ -1,4 +1,4 @@
-const CACHE = 'multidelivery-v3';
+const CACHE = 'xmenu-v72';
 const ARQUIVOS = ['./', 'index.html', 'admin.html', 'cliente.html', 'motoboy.html',
   'css/super-admin.css', 'css/admin.css', 'css/cliente.css',
   'js/firebase-config.js', 'js/super-admin.js', 'js/admin.js', 'js/cliente.js', 'js/motoboy.js', 'js/pwa.js',
@@ -22,7 +22,7 @@ self.addEventListener('notificationclick', e => {
 
 
 self.addEventListener('push', e => {
-  let dados = { titulo: 'MultiDelivery', corpo: 'Você tem uma novidade!', url: './' };
+  let dados = { titulo: 'XMenu', corpo: 'Você tem uma novidade!', url: './' };
   try { dados = { ...dados, ...e.data.json() }; } catch (err) {}
   e.waitUntil(self.registration.showNotification(dados.titulo, { body: dados.corpo, icon: 'icons/icon.svg', badge: 'icons/icon.svg', vibrate: [200, 100, 200], data: { url: dados.url } }));
 });

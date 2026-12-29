@@ -9,7 +9,7 @@ let loja = {};
 let pedidos = [];
 let abaAtual = 'disponiveis';
 
-function fmt(v) { return `R$ ${(v || 0).toFixed(2).replace('.', ',')}`; }
+function fmt(v) { return `R$ ${Number(v || 0).toFixed(2).replace('.', ',')}`; }
 function minhasEntregas() { try { return JSON.parse(localStorage.getItem(`md_minhas_${estId}`) || '[]'); } catch(e) { return []; } }
 function salvarMinhas(ids) { localStorage.setItem(`md_minhas_${estId}`, JSON.stringify(ids)); }
 function entreguesHoje() { try { return JSON.parse(localStorage.getItem(`md_entregues_${estId}`) || '[]'); } catch(e) { return []; } }
@@ -27,7 +27,7 @@ window.marcarEntregue = async function(id) {
     try { await updateDoc(doc(db, `pedidos_${estId}`, id), { status: 'Entregue', entregue_em: Date.now() }); } catch(e) {}
     const p = pedidos.find(x => x.id === id);
     const lista = entreguesHoje();
-    lista.push({ id, taxa: p?.taxa_entrega || 0, quando: Date.now() });
+    if (!lista.some(e => e.id === id)) lista.push({ id, taxa: p?.taxa_entrega || 0, quando: Date.now() });
     localStorage.setItem(`md_entregues_${estId}`, JSON.stringify(lista));
     salvarMinhas(minhasEntregas().filter(x => x !== id));
     if (window.notificarApp) window.notificarApp('✅ Entrega concluída', `Você ganhou ${fmt(p?.taxa_entrega)} nessa entrega`);
@@ -60,7 +60,7 @@ function cardEntrega(p, minha) {
         </div>
         ${minha ? `<div class="grid grid-cols-2 gap-2">
             <a href="${mapa}" target="_blank" class="bg-blue-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">🧭 Rota</a>
-            ${whatsCliente ? `<a href="https://wa.me/55${whatsCliente}" target="_blank" class="bg-green-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">💬 Cliente</a>` : ''}
+            ${whatsCliente ? `<a href="https://wa.me/${whatsCliente.startsWith('55') && whatsCliente.length > 11 ? whatsCliente : '55' + whatsCliente}" target="_blank" class="bg-green-600 text-white text-center py-3 rounded-2xl font-bold active:scale-95 transition">💬 Cliente</a>` : ''}
             <a href="tel:${whatsCliente}" class="bg-gray-100 text-gray-800 text-center py-3 rounded-2xl font-bold active:scale-95 transition">📞 Ligar</a>
             ${p.status === 'Em trânsito' ? `<button onclick="marcarEntregue('${p.id}')" class="bg-gray-900 text-white py-3 rounded-2xl font-bold active:scale-95 transition">✅ Entreguei</button>` : `<button onclick="iniciarEntrega('${p.id}')" class="bg-orange-500 text-white py-3 rounded-2xl font-bold active:scale-95 transition">🚀 Iniciar entrega</button>`}
         </div>` : `<button onclick="aceitarEntrega('${p.id}')" class="w-full bg-red-600 text-white py-4 rounded-2xl font-extrabold shadow-lg active:scale-95 transition">🛵 Aceitar entrega</button>`}
@@ -73,7 +73,7 @@ function render() {
     const hoje = new Date().toDateString();
     const ganhos = entreguesHoje().filter(e => new Date(e.quando).toDateString() === hoje);
     const totalGanhos = ganhos.reduce((s, e) => s + (e.taxa || 0), 0);
-    const disponiveis = pedidos.filter(p => ['Pronto', 'Preparando', 'Novo', 'Em trânsito'].includes(p.status) && !minhas.includes(p.id));
+    const disponiveis = pedidos.filter(p => ['Pronto', 'Preparando', 'Novo'].includes(p.status) && (p.modo_consumo || 'delivery') === 'delivery' && !minhas.includes(p.id));
     const minhasPedidos = pedidos.filter(p => minhas.includes(p.id) && p.status !== 'Entregue');
     const lista = abaAtual === 'minhas' ? minhasPedidos : disponiveis;
     container.innerHTML = `
@@ -111,7 +111,7 @@ async function init() {
     }
     let primeira = true;
     onSnapshot(collection(db, `pedidos_${estId}`), (snap) => {
-        const novos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.criado_em || 0) - (a.criado_em || 0));
+        const novos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created_at || b.criado_em || 0) - (a.created_at || a.criado_em || 0));
         if (!primeira) {
             const idsAntigos = new Set(pedidos.map(p => p.id));
             const chegou = novos.find(p => !idsAntigos.has(p.id) && ['Novo', 'Preparando', 'Pronto'].includes(p.status));
