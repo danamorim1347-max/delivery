@@ -200,6 +200,7 @@ function renderPromocoes() {
         return;
     }
     containerPai.classList.remove('hidden');
+    container.style.animationDuration = Math.max(10, ativas.length * 6) + 's';
     const listaInfinita = [...ativas, ...ativas];
     container.innerHTML = listaInfinita.map(p => `
         <div class="carrossel-item bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl overflow-hidden shadow-lg" onclick="abrirPromocao('${p.id}')">
@@ -208,8 +209,8 @@ function renderPromocoes() {
                 <h4 class="font-bold text-sm">${p.titulo}</h4>
                 <p class="text-xs opacity-90">${p.descricao || ''}</p>
                 <div class="flex justify-between items-center mt-2">
-                    <span class="text-lg font-bold">R$ ${p.preco.toFixed(2).replace('.',',')}</span>
-                    <span class="text-xs line-through opacity-70">R$ ${p.preco_original.toFixed(2).replace('.',',')}</span>
+                    <span class="text-lg font-bold">R$ ${Number(p.preco||0).toFixed(2).replace('.',',')}</span>
+                    <span class="text-xs line-through opacity-70">${Number(p.preco_original)>0 ? 'R$ '+Number(p.preco_original).toFixed(2).replace('.',',') : ''}</span>
                 </div>
                 <span class="badge-promocao mt-1 inline-block">🔥 Promoção</span>
             </div>
@@ -224,7 +225,7 @@ function adicionarPromocaoAoCarrinho(promocaoId) {
         mostrarToast("Loja fechada no momento!", 'error'); 
         return; 
     }
-    carrinho.push({
+    adicionarItemCarrinho({
         id: `promo-${Date.now()}`,
         nome: `🔥 ${promocao.titulo}`,
         preco: promocao.preco,
@@ -484,7 +485,7 @@ function abrirModalSugestoes(produto) {
     document.getElementById('produto-preco').innerText = `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
     
     document.getElementById('sugestao-titulo-produto').innerText = produto.nome;
-    const tamanhosProduto = (produto.tamanhos || []).filter(x => x.preco > 0);
+    const tamanhosProduto = config.tamanhos_ativados === false ? [] : (produto.tamanhos || []).filter(x => x.preco > 0);
     tamanhoSelecionado = tamanhosProduto[0] || null;
     if (tamanhosProduto.length) {
         document.getElementById('produto-preco').innerText = `R$ ${tamanhosProduto[0].preco.toFixed(2).replace('.', ',')}`;
@@ -590,7 +591,7 @@ function confirmarAdicaoComSugestoes() {
     
     const observacao = document.getElementById('produto-observacao')?.value.trim();
     if (observacao) nomeFinal += ` (Obs: ${observacao})`;
-    carrinho.push({
+    adicionarItemCarrinho({
         id: `${produtoBaseSendoAdicionado.id}-${Date.now()}`,
         nome: nomeFinal,
         preco: precoFinal,
@@ -600,7 +601,7 @@ function confirmarAdicaoComSugestoes() {
     });
     
     bebidasSelecionadas.forEach(be => {
-        carrinho.push({
+        adicionarItemCarrinho({
             id: `${be.id}-${Date.now()}`,
             nome: be.nome,
             preco: be.preco,
@@ -704,7 +705,7 @@ function finalizarPedido() {
   if (carrinho.length === 0) { mostrarToast("Carrinho vazio!", 'error'); return; } 
   
   const total = carrinho.reduce((s, i) => s + (i.preco * i.quantidade), 0); 
-  const pedidoMinimo = config.pedido_minimo || 35; 
+  const pedidoMinimo = Number(config.pedido_minimo) || 35;
   if (total < pedidoMinimo) { mostrarToast(`Pedido mínimo: R$ ${pedidoMinimo.toFixed(2).replace('.',',')}`, 'error'); return; } 
   
   fecharCarrinho(); 
@@ -713,9 +714,9 @@ function finalizarPedido() {
   document.getElementById('modal-checkout').classList.add('flex'); 
   const savedData = localStorage.getItem(`cliente_${estabelecimentoId}`); 
   if (savedData) try { const data = JSON.parse(savedData); document.getElementById('checkout-nome').value = data.nome || ''; document.getElementById('checkout-whatsapp').value = data.whatsapp || ''; document.getElementById('checkout-endereco').value = data.endereco || ''; } catch(e) {} 
-  renderCheckoutItens(); 
-  calcularTotalCheckout(); 
   descontoCupom = 0; cupomAplicado = null;
+  renderCheckoutItens();
+  calcularTotalCheckout();
   localizacaoObtida = false;
   setTimeout(() => { if (!localizacaoObtida) obterLocalizacao(); }, 400);
   document.getElementById('localizacao-status').classList.add('hidden');
@@ -824,8 +825,8 @@ async function enviarPedido() {
         return; 
     }
     
-    if (modoConsumo === 'delivery' && !endereco) { 
-        mostrarToast("Digite seu endereço para entrega!", 'error'); 
+    if (modoConsumo === 'delivery' && !document.getElementById('checkout-endereco').value.trim()) {
+        mostrarToast("Digite sua rua e bairro para entrega!", 'error');
         return; 
     }
     
@@ -976,7 +977,7 @@ function avisarLojaWhatsApp() {
     const numero = (config.whatsapp || estabelecimento?.whatsapp || '').replace(/\D/g, '');
     if (!numero) { mostrarToast('Loja sem WhatsApp cadastrado', 'error'); return; }
     const texto = encodeURIComponent(`Olá! Acabei de fazer o pedido #${(currentPedidoId || '').slice(-6)} pelo cardápio online. Podem confirmar, por favor?`);
-    window.open(`https://wa.me/55${numero}?text=${texto}`, '_blank');
+    window.open(`https://wa.me/${numero.startsWith('55') && numero.length > 11 ? numero : '55' + numero}?text=${texto}`, '_blank');
 }
 
 function fecharAcompanhamento() { 
@@ -995,9 +996,9 @@ function verDetalhesPedidoAcompanhamento() {
 // Montador de Pedidos
 function abrirMontador() { 
   const tipo = estabelecimento?.tipo; 
-  if (tipo === 'pizzaria') abrirMontadorPizza(); 
-  else if (tipo === 'hamburgueria') abrirMontadorHamburguer(); 
-  else mostrarToast("Disponível para pizzarias e hamburguerias", 'error'); 
+  if (tipo === 'pizzaria') abrirMontadorPizza();
+  else if (tipo === 'hamburgueria') abrirMontadorHamburguer();
+  else abrirMontadorGenerico(tipo);
 }
 
 function abrirMontadorPizza() {
@@ -1060,11 +1061,15 @@ function adicionarMontagem() {
   if (estabelecimento?.tipo === 'pizzaria') {
       nome = `🍕 Pizza Personalizada (${window.montagemAtual?.tamanho} - ${window.montagemAtual?.sabor})`;
       if (window.montagemAtual?.borda && window.montagemAtual.borda !== 'sem') nome += ` + Borda ${window.montagemAtual.borda}`;
-  } else {
+  } else if (estabelecimento?.tipo === 'hamburgueria') {
       nome = `🍔 Hambúrguer Personalizado (${window.montagemAtual?.carne})`;
       if (window.montagemAtual?.adicionais?.length) nome += ` + ${window.montagemAtual.adicionais.join(', ')}`;
+  } else {
+      nome = `✨ ${window.montagemAtual?.sabor || 'Montagem personalizada'}`;
+      if (window.montagemAtual?.adicionais?.length) nome += ` (+ ${window.montagemAtual.adicionais.join(', ')})`;
   }
-  carrinho.push({ id: `montagem-${Date.now()}`, nome, preco, quantidade: 1, tipo: 'montagem', imagem: null }); 
+  if (estabelecimento?.tipo === 'pizzaria' && window.montagemAtual?.adicionais?.length) nome += ` (+ ${window.montagemAtual.adicionais.join(', ')})`;
+  adicionarItemCarrinho({ id: `montagem-${Date.now()}`, nome, preco, quantidade: 1, tipo: 'montagem', imagem: null }); 
   salvarCarrinho(); 
   atualizarCarrinhoUI(); 
   fecharMontador(); 
