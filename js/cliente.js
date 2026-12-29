@@ -650,10 +650,16 @@ function atualizarCarrinhoUI() {
 }
 
 
+function adicionarItemCarrinho(item) {
+    const chave = i => [i.nome, i.preco, i.observacao || '', JSON.stringify(i.adicionais || [])].join('|');
+    const existente = carrinho.find(i => chave(i) === chave(item));
+    if (existente) existente.quantidade += item.quantidade || 1;
+    else carrinho.push(item);
+}
 function adicionarSugestaoCarrinho(produtoId) {
     const produto = produtos.find(p => p.id === produtoId);
     if (!produto) return;
-    carrinho.push({ id: `${produto.id}-${Date.now()}`, nome: produto.nome, preco: produto.preco || 0, quantidade: 1, tipo: 'produto', imagem: produto.imagem_url });
+    adicionarItemCarrinho({ id: `${produto.id}-${Date.now()}`, nome: produto.nome, preco: produto.preco || 0, quantidade: 1, tipo: 'produto', imagem: produto.imagem_url });
     salvarCarrinho();
     atualizarCarrinhoUI();
     mostrarToast(`${produto.nome} adicionado!`, 'success');
