@@ -1179,3 +1179,25 @@ function abrirMontadorGenerico(tipo) {
   document.getElementById('modal-montador').classList.remove('hidden');
   document.getElementById('modal-montador').classList.add('flex');
 }
+
+// Animação: produto voando pro carrinho
+function animarParaCarrinho(origemEl) {
+  const carrinho = document.getElementById('btn-carrinho') || document.querySelector('[onclick*="abrirCarrinho"]');
+  if (!origemEl || !carrinho) return;
+  const o = origemEl.getBoundingClientRect(), c = carrinho.getBoundingClientRect();
+  const bola = document.createElement('div');
+  bola.textContent = '🛒';
+  bola.style.cssText = `position:fixed;left:${o.left + o.width/2 - 18}px;top:${o.top + o.height/2 - 18}px;width:36px;height:36px;border-radius:50%;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:9999;pointer-events:none;transition:all .7s cubic-bezier(.5,-0.1,.3,1)`;
+  document.body.appendChild(bola);
+  requestAnimationFrame(() => {
+    bola.style.left = (c.left + c.width/2 - 12) + 'px';
+    bola.style.top = (c.top + c.height/2 - 12) + 'px';
+    bola.style.width = '24px'; bola.style.height = '24px'; bola.style.fontSize = '12px'; bola.style.opacity = '.6';
+  });
+  setTimeout(() => { bola.remove(); carrinho.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:300}); }, 720);
+}
+window.animarParaCarrinho = animarParaCarrinho;
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn && /adicionar/i.test(btn.textContent || '')) animarParaCarrinho(btn);
+});
