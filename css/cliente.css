@@ -89,3 +89,13 @@
 .sugestao-animada:nth-child(2) { animation-delay: .3s; }
 .sugestao-animada:nth-child(3) { animation-delay: .6s; }
 .sugestao-animada:nth-child(4) { animation-delay: .9s; }
+
+/* Animações promoções e destaques */
+@keyframes promo-brilho { 0%{box-shadow:0 0 0 0 rgba(255,106,0,.45)} 70%{box-shadow:0 0 0 12px rgba(255,106,0,0)} 100%{box-shadow:0 0 0 0 rgba(255,106,0,0)} }
+@keyframes promo-entrada { from{opacity:0;transform:translateY(14px) scale(.97)} to{opacity:1;transform:none} }
+#carrossel-promocoes .carrossel-item { animation: promo-entrada .5s ease both, promo-brilho 2.2s ease-in-out infinite; }
+#carrossel-promocoes .carrossel-item:nth-child(2){animation-delay:.08s,.3s}
+#carrossel-promocoes .carrossel-item:nth-child(3){animation-delay:.16s,.6s}
+#carrossel-destaques .carrossel-item, .destaque-item { animation: promo-entrada .5s ease both; transition: transform .25s ease; }
+#carrossel-destaques .carrossel-item:hover, .destaque-item:hover { transform: translateY(-4px) scale(1.02); }
+#carrossel-promocoes .carrossel-item:active { transform: scale(.97); }
