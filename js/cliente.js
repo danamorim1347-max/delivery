@@ -1237,3 +1237,30 @@ function abrirPromocao(id) {
     </div></div>`;
 }
 window.abrirPromocao = abrirPromocao;
+
+// Carrossel promoções: arrastar pra frente/trás com o dedo
+(function(){
+  let inicioX=0, arrastando=false, offset=0, base=0;
+  document.addEventListener('touchstart', e=>{
+    const c=document.getElementById('carrossel-promocoes');
+    if(!c || !c.contains(e.target)) return;
+    arrastando=true; inicioX=e.touches[0].clientX;
+    const m=new DOMMatrixReadOnly(getComputedStyle(c).transform);
+    base=m.m41; c.style.animation='none'; c.style.transform=`translateX(${base}px)`;
+  },{passive:true});
+  document.addEventListener('touchmove', e=>{
+    if(!arrastando) return;
+    const c=document.getElementById('carrossel-promocoes'); if(!c) return;
+    offset=e.touches[0].clientX-inicioX;
+    let x=base+offset; const metade=c.scrollWidth/2;
+    while(x>0) x-=metade; while(x<-metade) x+=metade;
+    c.style.transform=`translateX(${x}px)`;
+  },{passive:true});
+  document.addEventListener('touchend', ()=>{
+    if(!arrastando) return; arrastando=false;
+    const c=document.getElementById('carrossel-promocoes'); if(!c) return;
+    if(Math.abs(offset)<8){ c.style.animation=''; c.style.transform=''; return; }
+    setTimeout(()=>{ c.style.animation=''; c.style.transform=''; }, 2500);
+    offset=0;
+  });
+})();
