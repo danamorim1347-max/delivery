@@ -104,3 +104,6 @@
 #carrossel-promocoes { display:flex; overflow:hidden; animation: carrossel-infinito 18s linear infinite; width:max-content; }
 #carrossel-promocoes:active { animation-play-state: paused; }
 @keyframes carrossel-infinito { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+#promocoes-container { overflow:hidden; }
+#carrossel-promocoes .carrossel-item { width:240px; flex:0 0 240px; }
