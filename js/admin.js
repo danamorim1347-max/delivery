@@ -211,7 +211,8 @@ async function init() {
         else { document.getElementById('view-register').classList.remove('hidden'); document.getElementById('view-login').classList.add('hidden'); }
     }
     
-    await authPronto;
+    await Promise.race([authPronto, new Promise(r => setTimeout(r, 2000))]);
+    setTimeout(() => { const c = document.getElementById('carregando-admin'); if (c) { c.remove(); if (document.getElementById('view-admin').classList.contains('hidden')) document.getElementById('view-login').classList.remove('hidden'); } }, 6000);
     onAuthStateChanged(auth, async (user) => {
         if (user) {
             const estRef2 = doc(db, "estabelecimentos", estabelecimentoId);
