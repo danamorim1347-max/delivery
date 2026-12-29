@@ -998,10 +998,10 @@ function abrirMontadorPizza() {
   const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
   document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
     <h3 class="font-bold text-lg">Monte sua Pizza 🍕</h3>
-    <div><label class="text-sm font-semibold">Tamanho</label>
-      <select id="montador-tamanho" class="w-full mt-1 p-3 border rounded-xl">
+    ${sabores.some(s => (s.tamanhos || []).some(x => x.preco > 0)) ? `<div><label class="text-sm font-semibold">Tamanho</label>
+      <select id="montador-tamanho" class="w-full mt-1 p-3 border rounded-xl">` : '<select id="montador-tamanho" class="hidden">'}
         ${(() => { const precos = sabores.flatMap(s => (s.tamanhos || []).filter(x => x.preco > 0)); const nomes = [...new Set(precos.map(x => x.nome))]; if (!nomes.length) return `<option value="Único" data-preco="${Math.min(...sabores.map(s => s.preco || 0)) || 0}">Tamanho único</option>`; return nomes.map((nome, i) => { const menor = Math.min(...precos.filter(x => x.nome === nome).map(x => x.preco)); return `<option value="${nome}" data-preco="${menor}" ${i === 1 ? 'selected' : ''}>${nome} - a partir de R$ ${menor.toFixed(2).replace('.', ',')}</option>`; }).join(''); })()}
-      </select></div>
+      </select>${sabores.some(s => (s.tamanhos || []).some(x => x.preco > 0)) ? '</div>' : ''}
     <div><label class="text-sm font-semibold">Sabores (escolha 1 ou 2 para meio a meio)</label>
       <div class="mt-2 divide-y divide-gray-100">${sabores.length ? sabores.map(s => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${s.nome}</span><input type="checkbox" class="montador-sabor w-5 h-5 accent-red-600" value="${s.nome}"></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum sabor cadastrado ainda.</p>'}</div></div>
     <div><label class="text-sm font-semibold">Borda</label>

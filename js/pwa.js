@@ -17,12 +17,20 @@ let promptInstalar = null;
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   promptInstalar = e;
+  if (localStorage.getItem('md_instalar_fechado') === new Date().toDateString()) return;
+  const caixa = document.createElement('div');
+  caixa.style.cssText = 'position:fixed;bottom:96px;right:12px;z-index:9999;display:flex;align-items:center;gap:2px;background:#111827;color:#fff;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px 4px 4px 12px';
   const btn = document.createElement('button');
-  btn.textContent = '📲 Instalar app';
-  btn.style.cssText = 'position:fixed;bottom:150px;right:16px;z-index:9999;background:#dc2626;color:#fff;border:none;padding:9px 14px;border-radius:999px;font-weight:700;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
-  btn.onclick = async () => { btn.remove(); promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; };
-  document.body.appendChild(btn);
-  setTimeout(() => btn.remove(), 30000);
+  btn.textContent = '📲 Instalar';
+  btn.style.cssText = 'background:none;color:#fff;border:none;font-weight:700;font-size:12px;cursor:pointer;padding:4px 2px';
+  const fechar = document.createElement('button');
+  fechar.textContent = '✕';
+  fechar.style.cssText = 'background:rgba(255,255,255,.15);color:#fff;border:none;width:24px;height:24px;border-radius:999px;font-size:11px;cursor:pointer';
+  fechar.onclick = () => { localStorage.setItem('md_instalar_fechado', new Date().toDateString()); caixa.remove(); };
+  btn.onclick = async () => { caixa.remove(); promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; };
+  caixa.appendChild(btn); caixa.appendChild(fechar);
+  document.body.appendChild(caixa);
+  setTimeout(() => caixa.remove(), 12000);
 });
 
 window.notificarApp = function (titulo, corpo) {
