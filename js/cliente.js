@@ -782,11 +782,12 @@ function obterLocalizacao() {
         .then(r => r.json())
         .then(d => {
             const a = d.address || {};
-            const rua = [a.road || a.pedestrian || a.residential || a.footway, a.house_number].filter(Boolean).join(', ');
-            const bairro = a.suburb || a.neighbourhood || a.city_district || '';
-            const cidade = a.city || a.town || a.village || '';
-            const endereco = [rua, bairro, cidade].filter(Boolean).join(' - ');
-            const campoEndereco = document.getElementById('checkout-endereco'); if (endereco && !campoEndereco.value) { campoEndereco.value = endereco; mostrarToast('Confira a rua e coloque o número da casa', 'success'); } document.getElementById('checkout-numero').focus();
+            // O mapa gratuito não conhece todas as ruas da região e chutava rua errada.
+            // Não preenche a rua: o cliente digita a dele. GPS exato vai pro motoboy.
+            const campoEndereco = document.getElementById('checkout-endereco');
+            campoEndereco.placeholder = 'Digite sua rua e bairro';
+            mostrarToast('Localização obtida! Digite sua rua e o número da casa', 'success');
+            if (!campoEndereco.value) campoEndereco.focus(); else document.getElementById('checkout-numero').focus();
         }).catch(() => {});
       btn.disabled = false;
       calcularTotalCheckout();
