@@ -284,9 +284,6 @@ async function carregarConfiguracoes() {
           aplicarIdentidadeLoja(config.nome_estabelecimento || estabelecimento?.nome, config.logo_url || estabelecimento?.logo_url, window.location.href); 
           document.getElementById('cliente-endereco').innerText = config.endereco || 'Endereço não informado'; 
           document.getElementById('pedido-minimo').innerText = config.pedido_minimo || 35;
-          document.getElementById('info-minimo').innerText = `R$ ${(config.pedido_minimo || 35).toFixed(2).replace('.', ',')}`;
-          if (config.tempo_entrega) (()=>{const av=document.getElementById('info-avaliacao'); if(av && config.avaliacao) av.textContent='⭐ '+config.avaliacao+(config.avaliacoes?' ('+config.avaliacoes+')':'');})(); document.getElementById('info-tempo').innerText = config.tempo_entrega;
-          if (config.taxa_base) document.getElementById('info-taxa').innerText = `a partir de R$ ${config.taxa_base.toFixed(2).replace('.', ',')}`; 
       } 
   } catch (error) { console.error("Erro ao carregar configurações:", error); throw error; }
 }
