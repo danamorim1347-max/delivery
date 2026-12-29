@@ -198,6 +198,7 @@ async function init() {
             const cfgSnap = await getDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId));
             const cfg = cfgSnap.exists() ? cfgSnap.data() : {};
             const logoLoja = cfg.logo_url || estabelecimento.logo_url;
+            if (estabelecimento.importacao_ativada === true) document.getElementById('btn-importar-cardapio')?.classList.remove('hidden');
             const nomeLoja = cfg.nome_estabelecimento || estabelecimento.nome;
             if (nomeLoja) { document.getElementById('login-nome').innerText = nomeLoja; document.getElementById('register-nome-estabelecimento').innerText = nomeLoja; }
             if (logoLoja) {
