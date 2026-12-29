@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <link rel="stylesheet" href="css/admin.css?v=49">
+    <link rel="stylesheet" href="css/admin.css?v=50">
 </head>
 <body class="bg-gray-100">
     <div id="initial-loading" class="fixed inset-0 bg-gray-100 flex items-center justify-center z-[10000]">
@@ -122,7 +122,7 @@
             <div id="sec-promocoes" class="hidden space-y-4"><div class="flex justify-between items-center"><h2 class="text-xl font-bold text-gray-800">🔥 Promoções</h2><button onclick="abrirModalPromocao()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition"><i class="fas fa-plus"></i> Nova Promoção</button></div><div id="lista-promocoes" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
 
             <!-- Cardápio -->
-            <div id="sec-cardapio" class="hidden space-y-4"><div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4"><h2 class="text-xl font-bold text-gray-800">🍽️ Meu Cardápio</h2><button onclick="abrirModalProduto()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition flex items-center gap-2"><i class="fas fa-plus"></i> Novo Produto</button></div><div class="flex gap-2 overflow-x-auto pb-2"><button onclick="filtrarCardapio('todos')" id="cat-filtro-todos" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white whitespace-nowrap">Todos</button><div id="filtros-categorias" class="flex gap-2"></div><button onclick="filtrarCardapio('destaques')" id="cat-filtro-destaques" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 whitespace-nowrap">⭐ Destaques</button></div><div id="lista-produtos" class="space-y-3"></div></div>
+            <div id="sec-cardapio" class="hidden space-y-4"><div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4"><h2 class="text-xl font-bold text-gray-800">🍽️ Meu Cardápio</h2><label class="bg-gray-900 text-white px-4 py-2 rounded-xl font-semibold text-sm cursor-pointer">📥 Importar cardápio<input type="file" accept=".json" class="hidden" onchange="importarCardapio(event)"></label><button onclick="abrirModalProduto()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition flex items-center gap-2"><i class="fas fa-plus"></i> Novo Produto</button></div><div class="flex gap-2 overflow-x-auto pb-2"><button onclick="filtrarCardapio('todos')" id="cat-filtro-todos" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-red-600 text-white whitespace-nowrap">Todos</button><div id="filtros-categorias" class="flex gap-2"></div><button onclick="filtrarCardapio('destaques')" id="cat-filtro-destaques" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700 whitespace-nowrap">⭐ Destaques</button></div><div id="lista-produtos" class="space-y-3"></div></div>
 
             <!-- Categorias -->
             <div id="sec-categorias" class="hidden space-y-4"><div class="flex justify-between items-center"><h2 class="text-xl font-bold text-gray-800">📁 Categorias</h2><button onclick="abrirModalCategoria()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-semibold text-sm hover:bg-red-700 transition"><i class="fas fa-plus"></i> Nova Categoria</button></div><div id="lista-categorias" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div></div>
@@ -172,7 +172,7 @@
 
     <div id="print-pedido" class="hidden"></div>
 
-    <script type="module" src="js/admin.js?v=49"></script>
-    <script src="js/pwa.js?v=49"></script>
+    <script type="module" src="js/admin.js?v=50"></script>
+    <script src="js/pwa.js?v=50"></script>
 </body>
 </html>
