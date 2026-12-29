@@ -200,7 +200,7 @@ function renderPromocoes() {
         return;
     }
     containerPai.classList.remove('hidden');
-    const listaInfinita = [...ativas, ...ativas, ...ativas];
+    const listaInfinita = [...ativas, ...ativas];
     container.innerHTML = listaInfinita.map(p => `
         <div class="carrossel-item bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl overflow-hidden shadow-lg" onclick="abrirPromocao('${p.id}')">
             <img src="${p.imagem_url || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400'}" class="w-full h-28 object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
