@@ -200,7 +200,8 @@ function renderPromocoes() {
         return;
     }
     containerPai.classList.remove('hidden');
-    container.innerHTML = ativas.map(p => `
+    const listaInfinita = [...ativas, ...ativas, ...ativas];
+    container.innerHTML = listaInfinita.map(p => `
         <div class="carrossel-item bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl overflow-hidden shadow-lg" onclick="abrirPromocao('${p.id}')">
             <img src="${p.imagem_url || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400'}" class="w-full h-28 object-cover" onerror="this.onerror=null;this.src=iconePadrao()">
             <div class="p-3">
@@ -375,14 +376,15 @@ function cardProduto(produto) {
   const esgotado = produto.disponivel === false;
   const temTamanhos = config.tamanhos_ativados !== false && (produto.tamanhos && produto.tamanhos.length > 0);
   const precoDisplay = temTamanhos ? 'A partir de' : `R$ ${(produto.preco || 0).toFixed(2).replace('.', ',')}`;
-  const clique = esgotado ? '' : `onclick="abrirModalSugestoesComProduto('${produto.id}')"`;
+  const ehBebida = /bebida/i.test(categorias.find(c => c.id === produto.categoria_id)?.nome || '');
+  const clique = esgotado ? '' : ehBebida ? '' : `onclick="abrirModalSugestoesComProduto('${produto.id}')"`;
   return `<div class="bg-white rounded-3xl p-4 shadow-sm flex gap-4 product-card mx-4 ${esgotado ? 'opacity-60' : 'active:scale-[0.98] transition cursor-pointer'}" ${clique}>
       <div class="flex-1 min-w-0">
           <h3 class="font-bold text-gray-800 leading-tight">${produto.nome}</h3>
           <p class="text-xs text-gray-500 mt-1 line-clamp-2">${produto.descricao || ''}</p>
           <div class="flex items-center justify-between mt-3">
               <span>${produto.preco_original && produto.preco_original > produto.preco ? `<span class="text-xs line-through text-gray-400 mr-1">R$ ${produto.preco_original.toFixed(2).replace('.', ',')}</span>` : ''}<span class="font-extrabold text-red-600">${precoDisplay}</span></span>
-              ${esgotado ? '<span class="bg-gray-200 text-gray-500 text-xs font-bold px-3 py-1.5 rounded-full">Esgotado</span>' : '<span class="bg-red-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow">+ Adicionar</span>'}
+              ${esgotado ? '<span class="bg-gray-200 text-gray-500 text-xs font-bold px-3 py-1.5 rounded-full">Esgotado</span>' : ehBebida ? `<button onclick="event.stopPropagation();adicionarSugestaoCarrinho('${produto.id}');animarParaCarrinho(this)" class="bg-red-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow">+ Adicionar</button>` : ''}
           </div>
       </div>
       <div class="relative shrink-0">
