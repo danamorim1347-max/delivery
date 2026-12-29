@@ -354,7 +354,7 @@ function renderCategorias() {
   const container = document.getElementById('categorias-lista');
   let html = favoritos().length ? `<button onclick="filtrarCategoria('favoritos')" id="cat-favoritos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'favoritos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">❤️ Favoritos</button>` : '';
   html += `<button onclick="filtrarCategoria('todos')"  id="cat-todos" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === 'todos' ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">Todos</button>`;
-  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
+  categorias.filter(c => !/adiciona|extra|complemento|turbine/i.test(c.nome) && produtos.some(pr => pr.categoria_id === c.id && pr.disponivel !== false)).forEach(cat => html += `<button onclick="filtrarCategoria('${cat.id}')" id="cat-${cat.id}" class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${categoriaAtual === cat.id ? 'cat-active bg-red-600 text-white' : 'bg-gray-200 text-gray-700'}">${cat.nome}</button>`);
   container.innerHTML = html;
 }
 
@@ -993,7 +993,7 @@ function abrirMontador() {
 }
 
 function abrirMontadorPizza() {
-  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
+  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce|promo|combo/i.test(c.nome)).map(c => c.id);
   const sabores = produtos.filter(p => p.disponivel !== false && !idsFora.includes(p.categoria_id));
   const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
   document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
@@ -1004,12 +1004,7 @@ function abrirMontadorPizza() {
       </select>${sabores.some(s => (s.tamanhos || []).some(x => x.preco > 0)) ? '</div>' : ''}
     <div><label class="text-sm font-semibold">Sabores (escolha 1 ou 2 para meio a meio)</label>
       <div class="mt-2 divide-y divide-gray-100">${sabores.length ? sabores.map(s => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${s.nome}</span><input type="checkbox" class="montador-sabor w-5 h-5 accent-red-600" value="${s.nome}"></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum sabor cadastrado ainda.</p>'}</div></div>
-    <div><label class="text-sm font-semibold">Borda</label>
-      <select id="montador-borda" class="w-full mt-1 p-3 border rounded-xl">
-        <option value="sem" data-preco="0">Sem borda</option>
-        <option value="catupiry" data-preco="8">Catupiry + R$ 8</option>
-        <option value="cheddar" data-preco="8">Cheddar + R$ 8</option>
-      </select></div>
+    <select id="montador-borda" class="hidden"><option value="sem" data-preco="0">Sem borda</option></select>
     ${adicionais.length ? `<div><label class="text-sm font-semibold">Adicionais</label><div class="mt-2 divide-y divide-gray-100">${adicionais.map(a => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${a.nome} <span class="text-gray-400">+ R$ ${a.preco.toFixed(2).replace('.', ',')}</span></span><input type="checkbox" class="montador-adicional w-5 h-5 accent-red-600" value="${a.nome}" data-preco="${a.preco}"></label>`).join('')}</div></div>` : ''}
     <div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 39,90</span></div></div>
   </div>`;
@@ -1160,7 +1155,7 @@ window.soSistemaEscolha = function() {
 
 function abrirMontadorGenerico(tipo) {
   const titulos = { acai: 'Monte seu Açaí 🥤', churrascaria: 'Monte seu Churrasco 🥩', restaurante: 'Monte seu Prato 🍽️', marmita: 'Monte sua Marmita 🍱', japonesa: 'Monte seu Combo 🍣', sorveteria: 'Monte seu Sorvete 🍦', doceria: 'Monte seu Doce 🧁', padaria: 'Monte seu Lanche 🥖' };
-  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce/i.test(c.nome)).map(c => c.id);
+  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce|promo|combo/i.test(c.nome)).map(c => c.id);
   const bases = produtos.filter(p => p.disponivel !== false && !idsFora.includes(p.categoria_id));
   const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
   document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
