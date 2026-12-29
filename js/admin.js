@@ -1,4 +1,4 @@
-import { db, auth, urlDoSistema } from "./firebase-config.js";
+import { db, auth, authPronto, urlDoSistema } from "./firebase-config.js";
 import { aplicarIdentidadeLoja } from "./identidade-loja.js";
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -211,6 +211,7 @@ async function init() {
         else { document.getElementById('view-register').classList.remove('hidden'); document.getElementById('view-login').classList.add('hidden'); }
     }
     
+    await authPronto;
     onAuthStateChanged(auth, async (user) => {
         if (user) {
             const estRef2 = doc(db, "estabelecimentos", estabelecimentoId);
@@ -223,8 +224,12 @@ async function init() {
                 document.getElementById('view-register').classList.add('hidden');
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
-            } else if (estSnap2.exists() && (dadosEst.status === 'bloqueado' || vencida)) { mostrarToast(vencida ? 'Plano vencido! Renove para continuar.' : 'Estabelecimento bloqueado!', 'error'); await signOut(auth); }
+            } else if (estSnap2.exists() && (dadosEst.status === 'bloqueado' || vencida)) { mostrarToast(vencida ? 'Plano vencido! Renove para continuar.' : 'Estabelecimento bloqueado!', 'error'); await signOut(auth); document.getElementById('view-login').classList.remove('hidden'); }
+            else document.getElementById('view-login').classList.remove('hidden');
+        } else {
+            document.getElementById('view-login').classList.remove('hidden');
         }
+        document.getElementById('carregando-admin')?.remove();
     });
 }
 

@@ -19,7 +19,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {});
+export const authPronto = setPersistence(auth, browserLocalPersistence).catch(() => {});
 export const storage = getStorage(app);
 
 // Endereço da pasta onde o sistema está publicado (funciona na raiz
