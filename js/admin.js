@@ -214,7 +214,7 @@ async function init() {
     }
     
     await Promise.race([authPronto, new Promise(r => setTimeout(r, 2000))]);
-    setTimeout(() => { const c = document.getElementById('carregando-admin'); if (c) { c.remove(); if (document.getElementById('view-admin').classList.contains('hidden')) document.getElementById('view-login').classList.remove('hidden'); } }, 6000);
+    setTimeout(() => { const c = document.getElementById('carregando-admin'); if (c) { c.remove(); if (document.getElementById('view-admin').classList.contains('hidden') && document.getElementById('view-register').classList.contains('hidden')) document.getElementById('view-login').classList.remove('hidden'); } }, 6000);
     onAuthStateChanged(auth, async (user) => {
         if (user) {
             const estRef2 = doc(db, "estabelecimentos", estabelecimentoId);
@@ -228,7 +228,11 @@ async function init() {
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
             } else if (estSnap2.exists() && (dadosEst.status === 'bloqueado' || vencida)) { mostrarToast(vencida ? 'Plano vencido! Renove para continuar.' : 'Estabelecimento bloqueado!', 'error'); await signOut(auth); document.getElementById('view-login').classList.remove('hidden'); }
+            else if (!dadosEst.admin_uid) { document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.remove('hidden'); }
             else document.getElementById('view-login').classList.remove('hidden');
+        } else if (estabelecimento && !estabelecimento.admin_uid) {
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-register').classList.remove('hidden');
         } else {
             document.getElementById('view-login').classList.remove('hidden');
         }
