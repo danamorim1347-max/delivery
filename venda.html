@@ -13,7 +13,7 @@
 <body class="bg-white text-gray-900">
 <header class="max-w-6xl mx-auto px-5 py-5 flex items-center justify-between">
   <div class="flex items-center gap-3"><img src="icons/icon.svg" class="w-12 h-12 rounded-2xl"><span class="text-2xl font-black">XMenu</span></div>
-  <a href="#planos" class="grad text-white px-5 py-2.5 rounded-full font-bold text-sm">Quero meu cardápio</a>
+  <a href="https://wa.me/5598981033435?text=Ol%C3%A1!%20Quero%20conhecer%20o%20XMenu" target="_blank" class="grad text-white px-5 py-2.5 rounded-full font-bold text-sm">Quero meu cardápio</a>
 </header>
 
 <section class="max-w-6xl mx-auto px-5 py-14 text-center">
@@ -73,7 +73,7 @@ try {
       <h3 class="font-extrabold text-xl mt-3">${p.nome || 'Plano'}</h3>
       <div class="text-4xl font-black mt-3">R$ ${(p.preco||0).toFixed(2).replace('.',',')}<span class="text-sm font-semibold opacity-60"> /${p.duracao_dias || 30} dias</span></div>
       <p class="text-sm opacity-70 mt-3">${p.descricao || 'Cardápio online completo, pedidos em tempo real e app do entregador.'}</p>
-      <a href="https://wa.me/?text=${encodeURIComponent('Olá! Quero o plano ' + (p.nome||'') + ' do XMenu')}" target="_blank" class="block text-center grad text-white py-3.5 rounded-2xl font-extrabold mt-6">Quero esse plano</a>
+      <a href="https://wa.me/5598981033435?text=${encodeURIComponent('Olá! Quero o plano ' + (p.nome||'') + ' do XMenu')}" target="_blank" class="block text-center grad text-white py-3.5 rounded-2xl font-extrabold mt-6">Quero esse plano</a>
     </div>`).join('');
 } catch(e) {
   document.getElementById('lista-planos').innerHTML = '<div class="bg-white/10 rounded-3xl p-6 text-center">Fale com a gente para conhecer os planos.</div>';
