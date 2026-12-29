@@ -733,9 +733,9 @@ function renderCheckoutItens() { const container = document.getElementById('chec
 
 function setModoConsumo(modo) { 
   modoConsumo = modo; 
-  ['delivery','retirada','local','sem-contato'].forEach(m => { const btn = document.getElementById(`modo-${m}`); if (btn) btn.className = m === modo ? "py-3 rounded-xl text-sm font-semibold bg-red-600 text-white" : "py-3 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600"; }); 
+  ['delivery','retirada','local'].forEach(m => { const btn = document.getElementById(`modo-${m}`); if (btn) btn.className = m === modo ? "py-3 rounded-xl text-sm font-semibold bg-red-600 text-white" : "py-3 rounded-xl text-sm font-semibold bg-gray-100 text-gray-600"; }); 
   const enderecoGroup = document.getElementById('endereco-group'); 
-  if (modo === 'delivery' || modo === 'sem-contato') {
+  if (modo === 'delivery') {
       enderecoGroup.classList.remove('hidden');
       localizacaoObtida = false;
   setTimeout(() => { if (!localizacaoObtida) obterLocalizacao(); }, 400);
