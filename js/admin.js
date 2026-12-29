@@ -693,13 +693,16 @@ async function importarCardapio(event) {
       if (/promo/i.test(prod.categoria || '')) {
         await addDoc(collection(db, `promocoes_${estabelecimento.id}`), { titulo: prod.nome, descricao: prod.descricao || '', preco: prod.preco || 0, preco_original: prod.preco_original || 0, imagem_url: prod.imagem_url || '', ativa: true, created_at: Date.now() });
       }
-      await addDoc(collection(db, `produtos_${estabelecimento.id}`), {
+      const existente = produtos.find(pr => pr.nome.toLowerCase() === prod.nome.toLowerCase());
+      const dadosProd = {
         nome: prod.nome, descricao: prod.descricao || '', preco: prod.preco || 0,
         preco_original: prod.preco_original || null, imagem_url: prod.imagem_url || '',
         categoria_id: mapaCat[prod.categoria] || '', disponivel: true,
         destaque: !!prod.destaque, sugestao: !!prod.sugestao,
         tamanhos: prod.tamanhos || [], created_at: new Date().toISOString()
-      });
+      };
+      if (existente) await updateDoc(doc(db, `produtos_${estabelecimento.id}`, existente.id), dadosProd);
+      else await addDoc(collection(db, `produtos_${estabelecimento.id}`), dadosProd);
       ok++;
     }
     progresso('Limpando categorias vazias...');
