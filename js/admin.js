@@ -217,7 +217,7 @@ async function init() {
             const estSnap2 = await getDoc(estRef2);
             const dadosEst = estSnap2.exists() ? estSnap2.data() : {};
             const vencida = dadosEst.data_vencimento && new Date(dadosEst.data_vencimento + 'T23:59:59') < new Date();
-            if (estSnap2.exists() && dadosEst.admin_uid === user.uid && dadosEst.status === 'ativo' && !vencida) {
+            if (estSnap2.exists() && (dadosEst.admin_uid === user.uid || dadosEst.admin_email === user.email || dadosEst.proprietario_email === user.email) && dadosEst.status === 'ativo' && !vencida) {
                 adminUser = user;
                 await carregarDadosAdmin();
                 document.getElementById('view-register').classList.add('hidden');
@@ -703,9 +703,11 @@ async function importarCardapio(event) {
       ok++;
     }
     progresso('Limpando categorias vazias...');
-    await carregarCategorias(); await carregarProdutos();
+    await carregarCategorias();
+    const snapProd = await getDocs(collection(db, `produtos_${estabelecimento.id}`));
+    const todosProd = snapProd.docs.map(d => d.data());
     for (const cat of [...categorias]) {
-      if (!produtos.some(pr => pr.categoria_id === cat.id)) {
+      if (!todosProd.some(pr => pr.categoria_id === cat.id)) {
         try { await deleteDoc(doc(db, `categorias_${estabelecimento.id}`, cat.id)); } catch(e) {}
       }
     }
