@@ -308,6 +308,7 @@ async function carregarProdutos() {
       const q = query(collection(db, `produtos_${estabelecimentoId}`)); 
       const snap = await getDocs(q); 
       produtos = snap.docs.map(d => ({ id: d.id, ...d.data() })); 
+      renderCategorias();
       renderProdutos(); 
       renderCarrosselDestaques();
   } catch (error) { 
