@@ -1296,12 +1296,13 @@ function abrirMontadorChurrasco() {
         <button type="button" id="espeto-um" class="flex-1 py-3 rounded-xl font-semibold bg-red-600 text-white">Um tipo só</button>
         <button type="button" id="espeto-variado" class="flex-1 py-3 rounded-xl font-semibold bg-gray-100 text-gray-600">Variado</button>
       </div>
+      <div class="flex items-center justify-between mt-3 bg-gray-50 rounded-xl p-3"><span class="text-sm font-semibold">Quantidade de espetos</span><div class="flex items-center gap-3"><button type="button" id="espeto-menos" class="w-9 h-9 rounded-full bg-white shadow font-bold text-lg">−</button><span id="espeto-qtd" class="font-extrabold text-lg w-6 text-center">1</span><button type="button" id="espeto-mais" class="w-9 h-9 rounded-full bg-red-600 text-white shadow font-bold text-lg">+</button></div></div>
       <div class="mt-2 divide-y divide-gray-100">${opcoesEspeto.map(e=>`<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${e.nome}${e.preco?` <span class="text-gray-400">+ R$ ${e.preco.toFixed(2).replace('.',',')}</span>`:''}</span><input type="checkbox" class="churrasco-espeto w-5 h-5 accent-red-600" value="${e.nome}" data-preco="${e.preco||0}"></label>`).join('')}</div>
     </div>
     ${acompanhamentos.length ? `<div><label class="text-sm font-semibold">Acompanhamentos</label><div class="mt-2 divide-y divide-gray-100">${acompanhamentos.map(a=>`<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${a.nome} <span class="text-gray-400">+ R$ ${a.preco.toFixed(2).replace('.',',')}</span></span><input type="checkbox" class="montador-adicional w-5 h-5 accent-red-600" value="${a.nome}" data-preco="${a.preco}"></label>`).join('')}</div></div>` : ''}
     <div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 0,00</span></div></div>
   </div>`;
-  let querEspeto=false, variado=false, soEspeto=false;
+  let querEspeto=false, variado=false, soEspeto=false, qtdEspeto=1;
   const modoPrato=()=>{soEspeto=false;querEspeto=false;marcar('modo-prato',true);marcar('modo-espeto',false);document.getElementById('secao-prato').classList.remove('hidden');document.getElementById('secao-arroz').classList.remove('hidden');document.getElementById('secao-vai-espeto').classList.remove('hidden');document.getElementById('secao-espetinho').classList.add('hidden');marcar('espeto-nao',true);marcar('espeto-sim',false);atualizar();};
   const modoEspeto=()=>{soEspeto=true;querEspeto=true;marcar('modo-espeto',true);marcar('modo-prato',false);document.getElementById('secao-prato').classList.add('hidden');document.getElementById('secao-arroz').classList.add('hidden');document.getElementById('secao-vai-espeto').classList.add('hidden');document.getElementById('secao-espetinho').classList.remove('hidden');atualizar();};
   const marcar=(id,on)=>{const b=document.getElementById(id); b.className='flex-1 py-3 rounded-xl font-semibold '+(on?'bg-red-600 text-white':'bg-gray-100 text-gray-600');};
@@ -1310,13 +1311,15 @@ function abrirMontadorChurrasco() {
     const arroz=document.querySelector('.churrasco-arroz:checked');
     let total=soEspeto?0:parseFloat(prato?.dataset.preco||0)+parseFloat(arroz?.dataset.preco||0);
     const espetos=querEspeto?[...document.querySelectorAll('.churrasco-espeto:checked')]:[];
-    if(espetos.length) total+=Math.max(...espetos.map(cb=>parseFloat(cb.dataset.preco||0)));
+    espetos.forEach(cb=>total+=parseFloat(cb.dataset.preco||0)*qtdEspeto);
     const ads=[...document.querySelectorAll('.montador-adicional:checked')];
     ads.forEach(cb=>total+=parseFloat(cb.dataset.preco||0));
     document.getElementById('montador-preco').innerHTML=`R$ ${total.toFixed(2).replace('.',',')}`;
-    const nome=soEspeto?`Espetinho ${variado?'variado (misto)':'de'} ${espetos.map(e=>e.value).join(' + ')||'a escolher'}`:`${prato?.value||'Prato'} • ${arroz?.value||''}${querEspeto&&espetos.length?` • 1 espetinho ${variado?'variado (misto)':'de'} ${espetos.map(e=>e.value).join(' + ')}`:''}`;
+    const nome=soEspeto?`${qtdEspeto}x Espetinho ${variado?'variado (misto)':'de'} ${espetos.map(e=>e.value).join(' + ')||'a escolher'}`:`${prato?.value||'Prato'} • ${arroz?.value||''}${querEspeto&&espetos.length?` • ${qtdEspeto}x espetinho ${variado?'variado (misto)':'de'} ${espetos.map(e=>e.value).join(' + ')}`:''}`;
     window.montagemAtual={total, tamanho:'', sabor:nome, borda:'', adicionais:ads.map(cb=>cb.value)};
   };
+  document.getElementById('espeto-mais').onclick=()=>{qtdEspeto=Math.min(50,qtdEspeto+1);document.getElementById('espeto-qtd').innerText=qtdEspeto;atualizar();};
+  document.getElementById('espeto-menos').onclick=()=>{qtdEspeto=Math.max(1,qtdEspeto-1);document.getElementById('espeto-qtd').innerText=qtdEspeto;atualizar();};
   document.getElementById('modo-prato').onclick=modoPrato;
   document.getElementById('modo-espeto').onclick=modoEspeto;
   document.getElementById('espeto-sim').onclick=()=>{querEspeto=true;marcar('espeto-sim',true);marcar('espeto-nao',false);document.getElementById('secao-espetinho').classList.remove('hidden');atualizar();};
