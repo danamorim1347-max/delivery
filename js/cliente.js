@@ -13,7 +13,19 @@ function iconePadrao() {
 // db vem de js/firebase-config.js (configuração única)
 
 const urlParams = new URLSearchParams(window.location.search);
-const estabelecimentoId = urlParams.get('est');
+let estabelecimentoId = urlParams.get('est');
+// Link curto: x-menu.netlify.app/pizzadoze (ou ?slug=pizzadoze)
+const SLUGS_RESERVADOS = ['index','index.html','cliente','cliente.html','admin','admin.html','motoboy','motoboy.html','venda','venda.html','js','css','icons','netlify','api','sw.js','manifest-cliente.json','manifest-admin.json','manifest-motoboy.json','manifest-super.json'];
+function slugDaUrl() {
+  const q = (urlParams.get('slug') || '').toLowerCase();
+  if (q) return q;
+  const partes = window.location.pathname.split('/').filter(Boolean);
+  const ultima = decodeURIComponent(partes[partes.length - 1] || '').toLowerCase();
+  if (!ultima || ultima.includes('.') || SLUGS_RESERVADOS.includes(ultima)) return '';
+  return ultima;
+}
+const slugLoja = estabelecimentoId ? '' : slugDaUrl();
+if (slugLoja === 'venda') window.location.replace('venda.html');
 const nomeEstabelecimento = urlParams.get('nome');
 const pedidoId = urlParams.get('pedido');
 
@@ -81,6 +93,13 @@ async function init() {
         document.getElementById('initial-loading').style.display = 'none';
     }, 1500);
     
+    if (!estabelecimentoId && slugLoja) {
+        try {
+            const snapSlug = await getDoc(doc(db, "slugs", slugLoja));
+            if (snapSlug.exists() && snapSlug.data().estabelecimento_id) estabelecimentoId = snapSlug.data().estabelecimento_id;
+        } catch(e) { console.error('slug', e); }
+        if (!estabelecimentoId) { document.getElementById('view-bloqueado').classList.remove('hidden'); return; }
+    }
     if (!estabelecimentoId) {
         // Modo demonstração
         console.log("Modo demonstração - sem ID");

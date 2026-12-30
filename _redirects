@@ -1,0 +1,6 @@
+# XMenu — link curto da loja: x-menu.netlify.app/pizzadoze
+# Páginas e arquivos reais (venda.html, admin.html, js/, css/...) são
+# servidos antes: esta regra só vale quando não existe arquivo com
+# esse nome. /venda sem .html também cai aqui e vira slug "venda",
+# que é reservado no cliente (mostra indisponível) — use /venda.html.
+/:slug  /cliente.html?slug=:slug  200

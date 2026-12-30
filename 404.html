@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>XMenu</title></head><body>
+<script>
+// GitHub Pages: /xmenu/pizzadoze -> /xmenu/cliente.html?slug=pizzadoze
+var partes = location.pathname.split('/').filter(Boolean);
+var slug = partes[partes.length - 1] || '';
+var base = partes.slice(0, -1).join('/');
+if (slug && slug.indexOf('.') === -1) location.replace('/' + (base ? base + '/' : '') + 'cliente.html?slug=' + encodeURIComponent(slug.toLowerCase()));
+else document.body.innerHTML = '<p style="font-family:sans-serif;text-align:center;margin-top:40px">Página não encontrada. <a href="./">Voltar</a></p>';
+</script></body></html>
