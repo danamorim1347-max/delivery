@@ -143,7 +143,7 @@ async function init() {
             atualizarCarrinhoUI();
             mostrarBannerRepetir();
             
-            if (config.montador_ativado !== false && ['pizzaria','hamburgueria','acai','churrascaria','restaurante','marmita','japonesa','sorveteria','doceria','padaria'].includes(estabelecimento?.tipo)) {
+            if (config.montador_ativado !== false && ['pizzaria','hamburgueria','acai','churrascaria','restaurante','marmita','japonesa','sorveteria','doceria','padaria','mercado','farmacia','bebidas','petshop','floricultura','outro'].includes(estabelecimento?.tipo)) {
                 document.getElementById('btn-montar-container').classList.remove('hidden');
             }
         }
@@ -1038,7 +1038,7 @@ function abrirMontadorPizza() {
 }
 
 function abrirMontadorHamburguer() { 
-  document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-4"><h3 class="font-bold">Monte seu Hambúrguer</h3><div><label class="text-sm">Pão</label><select id="montador-pao" class="w-full mt-1 p-3 border rounded-xl"><option value="Australiano">Australiano</option><option value="Brioche">Brioche</option><option value="Integral">Integral</option></select></div><div><label class="text-sm">Carne</label><select id="montador-carne" class="w-full mt-1 p-3 border rounded-xl"><option value="Angus" data-preco="0">Angus 180g</option><option value="Costela" data-preco="3">Costela + R$ 3</option><option value="Picanha" data-preco="5">Picanha + R$ 5</option></select></div><div><label class="text-sm">Adicionais</label><div class="space-y-1"><label class="flex items-center gap-2"><input type="checkbox" value="Bacon" data-preco="4"> Bacon + R$ 4</label><label class="flex items-center gap-2"><input type="checkbox" value="Cheddar" data-preco="3"> Cheddar + R$ 3</label><label class="flex items-center gap-2"><input type="checkbox" value="Ovo" data-preco="2"> Ovo + R$ 2</label><label class="flex items-center gap-2"><input type="checkbox" value="Onion Rings" data-preco="3"> Onion Rings + R$ 3</label></div></div><div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 29,90</span></div></div></div>`; 
+  document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-4"><h3 class="font-bold">Monte seu Hambúrguer</h3><div><label class="text-sm">Pão</label><select id="montador-pao" class="w-full mt-1 p-3 border rounded-xl"><option value="Australiano">Australiano</option><option value="Brioche">Brioche</option><option value="Integral">Integral</option></select></div><div><label class="text-sm">Ponto da carne</label><select id="montador-ponto" class="w-full mt-1 p-3 border rounded-xl"><option>Mal passada</option><option selected>Ao ponto</option><option>Bem passada</option></select></div><div><label class="text-sm">Carne</label><select id="montador-carne" class="w-full mt-1 p-3 border rounded-xl"><option value="Angus" data-preco="0">Angus 180g</option><option value="Costela" data-preco="3">Costela + R$ 3</option><option value="Picanha" data-preco="5">Picanha + R$ 5</option></select></div><div><label class="text-sm">Adicionais</label><div class="space-y-1"><label class="flex items-center gap-2"><input type="checkbox" value="Bacon" data-preco="4"> Bacon + R$ 4</label><label class="flex items-center gap-2"><input type="checkbox" value="Cheddar" data-preco="3"> Cheddar + R$ 3</label><label class="flex items-center gap-2"><input type="checkbox" value="Ovo" data-preco="2"> Ovo + R$ 2</label><label class="flex items-center gap-2"><input type="checkbox" value="Onion Rings" data-preco="3"> Onion Rings + R$ 3</label></div></div><div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 29,90</span></div></div></div>`; 
   const carneSelect = document.getElementById('montador-carne'); 
   const adicionais = document.querySelectorAll('#montador-conteudo input[type="checkbox"]'); 
   const atualizarPreco = () => { 
@@ -1046,11 +1046,11 @@ function abrirMontadorHamburguer() {
       total += parseFloat(carneSelect.options[carneSelect.selectedIndex]?.getAttribute('data-preco') || 0); 
       adicionais.forEach(cb => { if (cb.checked) total += parseFloat(cb.getAttribute('data-preco') || 0); }); 
       document.getElementById('montador-preco').innerHTML = `R$ ${total.toFixed(2).replace('.',',')}`; 
-      window.montagemAtual = { total, pao: document.getElementById('montador-pao').value, carne: carneSelect.value, adicionais: Array.from(adicionais).filter(cb => cb.checked).map(cb => cb.value) }; 
+      window.montagemAtual = { total, pao: document.getElementById('montador-pao').value, carne: carneSelect.value + ' (' + document.getElementById('montador-ponto').value + ')', adicionais: Array.from(adicionais).filter(cb => cb.checked).map(cb => cb.value) }; 
   }; 
   carneSelect.addEventListener('change', atualizarPreco); 
   adicionais.forEach(cb => cb.addEventListener('change', atualizarPreco)); 
-  document.getElementById('montador-pao').addEventListener('change', atualizarPreco);
+  document.getElementById('montador-pao').addEventListener('change', atualizarPreco); document.getElementById('montador-ponto').addEventListener('change', atualizarPreco);
   atualizarPreco(); 
   document.getElementById('modal-montador').classList.remove('hidden'); 
   document.getElementById('modal-montador').classList.add('flex'); 
@@ -1168,27 +1168,45 @@ window.soSistemaEscolha = function() {
 
 
 function abrirMontadorGenerico(tipo) {
-  const titulos = { acai: 'Monte seu Açaí 🥤', churrascaria: 'Monte seu Churrasco 🥩', restaurante: 'Monte seu Prato 🍽️', marmita: 'Monte sua Marmita 🍱', japonesa: 'Monte seu Combo 🍣', sorveteria: 'Monte seu Sorvete 🍦', doceria: 'Monte seu Doce 🧁', padaria: 'Monte seu Lanche 🥖' };
-  const idsFora = categorias.filter(c => /adiciona|extra|bebida|sobremesa|doce|promo|combo/i.test(c.nome)).map(c => c.id);
+  const cfgTipos = {
+    acai: { titulo:'Monte seu Açaí 🥤', base:'Tamanho do açaí', extra:'Acompanhamentos', dica:'Quantidade do lado de cada acompanhamento.' },
+    restaurante: { titulo:'Monte seu Prato 🍽️', base:'Escolha o prato', extra:'Acompanhamentos' },
+    marmita: { titulo:'Monte sua Marmita 🍱', base:'Tamanho / marmita', extra:'Acompanhamentos' },
+    japonesa: { titulo:'Monte seu Combo 🍣', base:'Escolha o combo', extra:'Peças extras' },
+    sorveteria: { titulo:'Monte seu Sorvete 🍦', base:'Escolha o sorvete', extra:'Coberturas e adicionais', misto:'Sabores mistos no mesmo pote' },
+    doceria: { titulo:'Monte seu Doce 🧁', base:'Escolha o doce', extra:'Adicionais' },
+    padaria: { titulo:'Monte seu Lanche 🥖', base:'Escolha o pão / lanche', extra:'Recheios e adicionais' },
+    mercado: { titulo:'Monte sua Lista 🛒', base:'Escolha o item', extra:'Itens extras' },
+    farmacia: { titulo:'Monte seu Pedido 💊', base:'Escolha o item', extra:'Itens extras' },
+    bebidas: { titulo:'Monte seu Pedido 🍺', base:'Escolha a bebida', extra:'Extras' },
+    petshop: { titulo:'Monte seu Pedido 🐶', base:'Escolha o item', extra:'Itens extras' },
+    floricultura: { titulo:'Monte seu Buquê 🌸', base:'Escolha as flores', extra:'Complementos' },
+    outro: { titulo:'Monte seu Pedido ✨', base:'Escolha o item', extra:'Adicionais' }
+  };
+  const cfgT = cfgTipos[tipo] || cfgTipos.outro;
+  const idsFora = categorias.filter(c => /adiciona|extra|acompanhamento|cobertura|recheio|bebida|sobremesa|promo|combo/i.test(c.nome)).map(c => c.id);
   const bases = produtos.filter(p => p.disponivel !== false && !idsFora.includes(p.categoria_id));
-  const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra/i.test(c.nome) && c.id === p.categoria_id));
+  const adicionais = produtos.filter(p => p.disponivel !== false && categorias.some(c => /adiciona|extra|acompanhamento|cobertura|recheio/i.test(c.nome) && c.id === p.categoria_id));
+  const qtd = {};
   document.getElementById('montador-conteudo').innerHTML = `<div class="space-y-5">
-    <h3 class="font-bold text-lg">${titulos[tipo] || 'Monte seu Pedido'}</h3>
-    <div><label class="text-sm font-semibold">Escolha a base</label>
-      <div class="mt-2 divide-y divide-gray-100">${bases.length ? bases.map((b, i) => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${b.nome} <span class="text-gray-400">R$ ${(b.preco || 0).toFixed(2).replace('.', ',')}</span></span><input type="radio" name="montador-base" class="montador-base w-5 h-5 accent-red-600" value="${b.nome}" data-preco="${b.preco || 0}" ${i === 0 ? 'checked' : ''}></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum produto cadastrado ainda.</p>'}</div></div>
-    ${adicionais.length ? `<div><label class="text-sm font-semibold">Adicionais</label><div class="mt-2 divide-y divide-gray-100">${adicionais.map(a => `<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${a.nome} <span class="text-gray-400">+ R$ ${a.preco.toFixed(2).replace('.', ',')}</span></span><input type="checkbox" class="montador-adicional w-5 h-5 accent-red-600" value="${a.nome}" data-preco="${a.preco}"></label>`).join('')}</div></div>` : ''}
+    <h3 class="font-bold text-lg">${cfgT.titulo}</h3>
+    <div><label class="text-sm font-semibold">${cfgT.base}</label>
+      <div class="mt-2 divide-y divide-gray-100">${bases.length ? bases.map((b,i)=>`<label class="flex justify-between items-center py-2.5 cursor-pointer"><span class="text-sm">${b.nome} <span class="text-gray-400">R$ ${(b.preco||0).toFixed(2).replace('.',',')}</span></span><input type="radio" name="montador-base" class="montador-base w-5 h-5 accent-red-600" value="${b.nome}" data-preco="${b.preco||0}" ${i===0?'checked':''}></label>`).join('') : '<p class="text-sm text-gray-400 py-2">Nenhum produto cadastrado ainda.</p>'}</div></div>
+    ${adicionais.length ? `<div><label class="text-sm font-semibold">${cfgT.extra}</label><p class="text-xs text-gray-400">${cfgT.dica||'Quantidade do lado de cada item — pode repetir o mesmo.'}</p><div class="mt-2 divide-y divide-gray-100">${adicionais.map(a=>`<div class="flex justify-between items-center py-2.5"><label class="flex items-center gap-2 cursor-pointer flex-1"><input type="checkbox" class="montador-adicional w-5 h-5 accent-red-600" value="${a.nome}" data-preco="${a.preco||0}"><span class="text-sm">${a.nome} <span class="text-gray-400">+ R$ ${(a.preco||0).toFixed(2).replace('.',',')}</span></span></label><div class="flex items-center gap-2"><button type="button" class="mont-menos w-8 h-8 rounded-full bg-gray-100 font-bold" data-nome="${a.nome}">−</button><span class="mont-qtd font-extrabold w-5 text-center" data-nome="${a.nome}">1</span><button type="button" class="mont-mais w-8 h-8 rounded-full bg-red-600 text-white font-bold" data-nome="${a.nome}">+</button></div></div>`).join('')}</div></div>` : ''}
     <div class="bg-gray-100 p-4 rounded-xl"><div class="flex justify-between font-bold"><span>Valor:</span><span id="montador-preco" class="text-red-600">R$ 0,00</span></div></div>
   </div>`;
-  const atualizarPreco = () => {
-      const base = document.querySelector('.montador-base:checked');
-      let total = parseFloat(base?.getAttribute('data-preco') || 0);
-      const ads = [...document.querySelectorAll('.montador-adicional:checked')];
-      ads.forEach(cb => total += parseFloat(cb.getAttribute('data-preco') || 0));
-      document.getElementById('montador-preco').innerHTML = `R$ ${total.toFixed(2).replace('.', ',')}`;
-      window.montagemAtual = { total, sabor: base?.value || '', adicionais: ads.map(cb => cb.value) };
+  const atualizar = () => {
+    const base = document.querySelector('.montador-base:checked');
+    let total = parseFloat(base?.dataset.preco || 0);
+    const ads = [...document.querySelectorAll('.montador-adicional:checked')];
+    ads.forEach(cb => total += parseFloat(cb.dataset.preco || 0) * (qtd[cb.value] || 1));
+    document.getElementById('montador-preco').innerHTML = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    window.montagemAtual = { total, sabor: base?.value || '', adicionais: ads.map(cb => `${qtd[cb.value]||1}x ${cb.value}`) };
   };
-  document.querySelectorAll('.montador-base, .montador-adicional').forEach(el => el.addEventListener('change', atualizarPreco));
-  atualizarPreco();
+  document.querySelectorAll('.mont-mais').forEach(b => b.onclick = () => { const n=b.dataset.nome; qtd[n]=Math.min(50,(qtd[n]||1)+1); document.querySelector(`.mont-qtd[data-nome="${n}"]`).innerText=qtd[n]; const cb=document.querySelector(`.montador-adicional[value="${n}"]`); if(cb)cb.checked=true; atualizar(); });
+  document.querySelectorAll('.mont-menos').forEach(b => b.onclick = () => { const n=b.dataset.nome; qtd[n]=Math.max(1,(qtd[n]||1)-1); document.querySelector(`.mont-qtd[data-nome="${n}"]`).innerText=qtd[n]; atualizar(); });
+  document.querySelectorAll('.montador-base, .montador-adicional').forEach(el => el.addEventListener('change', atualizar));
+  atualizar();
   document.getElementById('modal-montador').classList.remove('hidden');
   document.getElementById('modal-montador').classList.add('flex');
 }
