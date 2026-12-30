@@ -197,7 +197,7 @@ async function init() {
         if (estabelecimento.status === 'bloqueado') { document.body.innerHTML = '<div class="flex items-center justify-center min-h-screen p-4"><div class="text-center"><div class="text-5xl mb-4">🔒</div><h1 class="text-xl font-bold">Estabelecimento Bloqueado</h1><p class="text-gray-500 mt-2">Contate o suporte.</p></div></div>'; return; }
         // Logo e nome da loja já na tela de login/cadastro
         try {
-            const cfgSnap = await getDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId));
+            const cfgSnap = await Promise.race([getDoc(doc(db, "configuracoes_estabelecimento", estabelecimentoId)), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);
             const cfg = cfgSnap.exists() ? cfgSnap.data() : {};
             const logoLoja = cfg.logo_url || estabelecimento.logo_url;
             if (estabelecimento.importacao_ativada === true) document.getElementById('btn-importar-cardapio')?.classList.remove('hidden');
@@ -220,7 +220,7 @@ async function init() {
     onAuthStateChanged(auth, async (user) => { try {
         if (user) {
             const estRef2 = doc(db, "estabelecimentos", estabelecimentoId);
-            const estSnap2 = await getDoc(estRef2);
+            const estSnap2 = await Promise.race([getDoc(estRef2), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]);
             const dadosEst = estSnap2.exists() ? estSnap2.data() : {};
             const vencida = dadosEst.data_vencimento && new Date(dadosEst.data_vencimento + 'T23:59:59') < new Date();
             if (estSnap2.exists() && (dadosEst.admin_uid === user.uid || dadosEst.admin_email === user.email || dadosEst.proprietario_email === user.email) && dadosEst.status === 'ativo' && !vencida) {
@@ -240,7 +240,7 @@ async function init() {
             document.getElementById('view-login').classList.remove('hidden');
         }
         } catch(e) { console.error(e); document.getElementById('view-login').classList.remove('hidden'); }
-        document.getElementById('carregando-admin')?.remove();
+        document.getElementById('carregando-admin')?.remove(); window.__adminPronto=true;
     });
 }
 
