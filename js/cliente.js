@@ -1291,10 +1291,10 @@ function abrirMontadorChurrasco() {
         <button type="button" id="espeto-sim" class="flex-1 py-3 rounded-xl font-semibold bg-gray-100 text-gray-600">Sim 🍢</button>
       </div></div>
     <div id="secao-espetinho" class="hidden">
-      <label class="text-sm font-semibold">Um espeto de um tipo ou variado (misto no mesmo espeto)?</label>
+      <label class="text-sm font-semibold">Espetinho: um tipo só ou variado (coisas diferentes no mesmo espeto)?</label>
       <div class="flex gap-2 mt-2">
-        <button type="button" id="espeto-um" class="flex-1 py-3 rounded-xl font-semibold bg-red-600 text-white">Um tipo só</button>
-        <button type="button" id="espeto-variado" class="flex-1 py-3 rounded-xl font-semibold bg-gray-100 text-gray-600">Variado</button>
+        <button type="button" id="espeto-um" class="flex-1 py-3 rounded-xl font-semibold bg-red-600 text-white">Um espeto, um tipo só</button>
+        <button type="button" id="espeto-variado" class="flex-1 py-3 rounded-xl font-semibold bg-gray-100 text-gray-600">Variado (misto)</button>
       </div>
       <div class="mt-2 divide-y divide-gray-100">${opcoesEspeto.map(e=>`<div class="flex justify-between items-center py-2.5"><label class="flex items-center gap-2 cursor-pointer flex-1"><input type="checkbox" class="churrasco-espeto w-5 h-5 accent-red-600" value="${e.nome}" data-preco="${e.preco||0}"><span class="text-sm">${e.nome}${e.preco?` <span class="text-gray-400">+ R$ ${e.preco.toFixed(2).replace('.',',')}</span>`:''}</span></label><div class="flex items-center gap-2"><button type="button" class="espeto-menos w-8 h-8 rounded-full bg-gray-100 font-bold" data-nome="${e.nome}">−</button><span class="espeto-qtd-item font-extrabold w-5 text-center" data-nome="${e.nome}">1</span><button type="button" class="espeto-mais w-8 h-8 rounded-full bg-red-600 text-white font-bold" data-nome="${e.nome}">+</button></div></div>`).join('')}</div>
     </div>
