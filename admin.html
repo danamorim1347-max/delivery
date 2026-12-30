@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <link rel="stylesheet" href="css/admin.css?v=93">
+    <link rel="stylesheet" href="css/admin.css?v=94">
 </head>
 <body class="bg-gray-100">
     <div id="initial-loading" class="fixed inset-0 bg-gray-100 flex items-center justify-center z-[10000]">
@@ -170,7 +170,20 @@
 
     <div id="print-pedido" class="hidden"></div>
 
-    <script type="module" src="js/admin.js?v=93"></script>
-    <script src="js/pwa.js?v=93"></script>
+    <script>
+    // Trava de segurança FORA do módulo: se o JS/Firebase não carregar, libera o login em 5s
+    window.__adminPronto=false;
+    setTimeout(function(){ if(window.__adminPronto) return;
+      var c=document.getElementById('carregando-admin'); if(c)c.remove();
+      var i=document.getElementById('initial-loading'); if(i)i.remove();
+      var a=document.getElementById('view-admin'), r=document.getElementById('view-register');
+      if(a&&a.classList.contains('hidden')&&r&&r.classList.contains('hidden')){
+        document.getElementById('view-login').classList.remove('hidden');
+        var e=document.getElementById('login-error'); if(e){e.textContent='A conexão demorou. Faça login ou recarregue a página.';e.classList.remove('hidden');}
+      }
+    },5000);
+    </script>
+    <script type="module" src="js/admin.js?v=94"></script>
+    <script src="js/pwa.js?v=94"></script>
 </body>
 </html>
