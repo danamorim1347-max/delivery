@@ -294,7 +294,7 @@ async function carregarDadosAdmin() {
         document.getElementById('admin-nome').innerText = estabelecimento.nome;
         document.getElementById('admin-tipo').innerText = estabelecimento.tipo || 'Estabelecimento';
         document.getElementById('admin-email').innerText = adminUser.email;
-        const linkCliente = urlDoSistema(`cliente.html?est=${estabelecimentoId}&nome=${encodeURIComponent(estabelecimento.nome)}`);
+        const linkCliente = estabelecimento.slug ? `${window.location.origin}/${estabelecimento.slug}` : urlDoSistema(`cliente.html?est=${estabelecimentoId}&nome=${encodeURIComponent(estabelecimento.nome)}`);
         document.getElementById('cliente-link').innerHTML = linkCliente;
     }
     await carregarConfiguracoes(); await carregarCategorias(); await garantirCategoriasPadrao(); await carregarProdutos(); await carregarCupons(); await carregarEntregadores(); await carregarPromocoes(); await iniciarListenerPedidos(); switchTab('dashboard');

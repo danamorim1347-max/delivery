@@ -152,6 +152,14 @@ service cloud.firestore {
                            'admin_whatsapp', 'data_cadastro_admin', 'status']));
     }
 
+    // Link curto da loja: x-menu.netlify.app/pizzadoze
+    // slugs/{slug} = { estabelecimento_id, nome }
+    match /slugs/{slug} {
+      allow get: if true;
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
     match /configuracoes_estabelecimento/{estId} {
       allow get: if true;
       allow list: if false;

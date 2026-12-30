@@ -56,7 +56,10 @@ function renderPlanos() { document.getElementById('lista-planos').innerHTML = pl
 
 function popularSelectPlanos() { const s = document.getElementById('est-plano'); if(s){ s.innerHTML = ''; planos.forEach(p => s.innerHTML += `<option value="${p.id}">${p.nome} - R$ ${p.preco.toFixed(2)} / ${p.dias} dias</option>`); } }
 
-function gerarLinks(est) { return { admin: urlDoSistema(`admin.html?est=${est.id}&nome=${encodeURIComponent(est.nome)}`), cliente: urlDoSistema(`cliente.html?est=${est.id}&nome=${encodeURIComponent(est.nome)}`) }; }
+function gerarSlug(nome) { return (nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+const SLUGS_RESERVADOS = ['index','cliente','admin','motoboy','venda','js','css','icons','netlify','api'];
+function linkCurto(slug) { return slug ? `${window.location.origin}/${slug}` : ''; }
+function gerarLinks(est) { return { admin: urlDoSistema(`admin.html?est=${est.id}&nome=${encodeURIComponent(est.nome)}`), cliente: est.slug ? linkCurto(est.slug) : urlDoSistema(`cliente.html?est=${est.id}&nome=${encodeURIComponent(est.nome)}`) }; }
 
 function renderEstabelecimentos() {
   let filtrados = estabelecimentos;
@@ -73,25 +76,37 @@ function mostrarToast(m, t) { const toast = document.createElement('div'); toast
 function formatarData(ts) { if(!ts) return '-'; try { return new Date(ts).toLocaleDateString('pt-BR'); } catch { return '-'; } }
 function filtrarEstabelecimentos(f) { filtroAtual = f; ['todos','ativo','bloqueado','trial'].forEach(f2 => { const btn = document.getElementById(`filtro-${f2}`); if(btn) btn.className = f2 === f ? "px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white" : "px-4 py-2 rounded-xl text-sm font-semibold bg-gray-200 text-gray-700"; }); renderEstabelecimentos(); }
 function switchTab(t) { ['dashboard','estabelecimentos','planos','config'].forEach(t2 => { document.getElementById(`tab-${t2}`).className = t2 === t ? "px-5 py-3 text-sm font-semibold tab-active transition" : "px-5 py-3 text-sm font-semibold text-gray-500 hover:text-gray-700 transition"; document.getElementById(`sec-${t2}`).classList.toggle('hidden', t2 !== t); }); if(t === 'planos') renderPlanos(); }
-function abrirModalEstabelecimento() { document.getElementById('edit-id').value = ''; document.getElementById('est-nome').value = ''; document.getElementById('est-tipo').value = 'pizzaria'; document.getElementById('est-whatsapp').value = ''; document.getElementById('est-endereco').value = ''; document.getElementById('est-logo').value = ''; const d = new Date(); d.setDate(d.getDate() + 30); document.getElementById('est-vencimento').value = d.toISOString().split('T')[0]; document.getElementById('est-status').value = 'ativo'; popularSelectPlanos(); document.getElementById('modal-estabelecimento').classList.remove('hidden'); }
+function abrirModalEstabelecimento() { document.getElementById('edit-id').value = ''; document.getElementById('est-nome').value = ''; document.getElementById('est-slug').value = ''; document.getElementById('est-tipo').value = 'pizzaria'; document.getElementById('est-whatsapp').value = ''; document.getElementById('est-endereco').value = ''; document.getElementById('est-logo').value = ''; const d = new Date(); d.setDate(d.getDate() + 30); document.getElementById('est-vencimento').value = d.toISOString().split('T')[0]; document.getElementById('est-status').value = 'ativo'; popularSelectPlanos(); document.getElementById('modal-estabelecimento').classList.remove('hidden'); }
 function fecharModalEstabelecimento() { document.getElementById('modal-estabelecimento').classList.add('hidden'); }
-async function editarEstabelecimento(id) { const est = estabelecimentos.find(e => e.id === id); if(!est) return; document.getElementById('edit-id').value = est.id; document.getElementById('est-nome').value = est.nome || ''; document.getElementById('est-tipo').value = est.tipo || 'pizzaria'; document.getElementById('est-whatsapp').value = est.whatsapp || ''; document.getElementById('est-endereco').value = est.endereco || ''; document.getElementById('est-logo').value = est.logo_url || ''; if(est.data_vencimento) document.getElementById('est-vencimento').value = est.data_vencimento.split('T')[0]; document.getElementById('est-status').value = est.status || 'ativo'; document.getElementById('est-importacao').checked = est.importacao_ativada === true; popularSelectPlanos(); if(est.plano_id){ const s = document.getElementById('est-plano'); for(let i=0;i<s.options.length;i++) if(s.options[i].value === est.plano_id) s.selectedIndex = i; } document.getElementById('modal-estabelecimento').classList.remove('hidden'); }
+async function editarEstabelecimento(id) { const est = estabelecimentos.find(e => e.id === id); if(!est) return; document.getElementById('edit-id').value = est.id; document.getElementById('est-nome').value = est.nome || ''; document.getElementById('est-slug').value = est.slug || gerarSlug(est.nome); document.getElementById('est-tipo').value = est.tipo || 'pizzaria'; document.getElementById('est-whatsapp').value = est.whatsapp || ''; document.getElementById('est-endereco').value = est.endereco || ''; document.getElementById('est-logo').value = est.logo_url || ''; if(est.data_vencimento) document.getElementById('est-vencimento').value = est.data_vencimento.split('T')[0]; document.getElementById('est-status').value = est.status || 'ativo'; document.getElementById('est-importacao').checked = est.importacao_ativada === true; popularSelectPlanos(); if(est.plano_id){ const s = document.getElementById('est-plano'); for(let i=0;i<s.options.length;i++) if(s.options[i].value === est.plano_id) s.selectedIndex = i; } document.getElementById('modal-estabelecimento').classList.remove('hidden'); }
 async function salvarEstabelecimento() {
   try {
     const id = document.getElementById('edit-id').value, nome = document.getElementById('est-nome').value, tipo = document.getElementById('est-tipo').value, whatsapp = document.getElementById('est-whatsapp').value, endereco = document.getElementById('est-endereco').value, logo = document.getElementById('est-logo').value, planoId = document.getElementById('est-plano').value, dataVenc = document.getElementById('est-vencimento').value, status = document.getElementById('est-status').value;
     if(!nome) { mostrarToast("Preencha o nome!", 'error'); return; }
-    const dados = { nome, tipo, whatsapp, endereco, logo_url: logo, plano_id: planoId, data_vencimento: dataVenc, status, importacao_ativada: document.getElementById('est-importacao').checked, updated_at: new Date().getTime() };
+    const slug = gerarSlug(document.getElementById('est-slug').value || nome);
+    if(!slug || SLUGS_RESERVADOS.includes(slug)) { mostrarToast("Link curto inválido, escolha outro!", 'error'); return; }
+    if(estabelecimentos.some(e => e.slug === slug && e.id !== id)) { mostrarToast(`O link /${slug} já é de outra loja!`, 'error'); return; }
+    try { const s = await getDoc(doc(db, "slugs", slug)); if(s.exists() && s.data().estabelecimento_id !== id) { mostrarToast(`O link /${slug} já é de outra loja!`, 'error'); return; } } catch(e) { /* regra ainda não publicada: segue pela lista de lojas */ }
+    const slugAntigo = id ? (estabelecimentos.find(e => e.id === id)?.slug || '') : '';
+    const dados = { nome, slug, tipo, whatsapp, endereco, logo_url: logo, plano_id: planoId, data_vencimento: dataVenc, status, importacao_ativada: document.getElementById('est-importacao').checked, updated_at: new Date().getTime() };
     if(!id) {
       dados.created_at = new Date().getTime(); dados.status = 'trial';
       const docRef = await addDoc(collection(db, "estabelecimentos"), dados);
       await setDoc(doc(db, "configuracoes_estabelecimento", docRef.id), { nome_estabelecimento: nome, tipo_estabelecimento: tipo, whatsapp, endereco, pedido_minimo: 35, taxa_base: 6, preco_km: 2.5, loja_aberta: true, status_loja: 'aberta', montador_ativado: true, tamanhos_ativados: true, criado_em: new Date().getTime() });
+      await registrarSlug(slug, docRef.id, nome);
       const link = urlDoSistema(`admin.html?est=${docRef.id}&nome=${encodeURIComponent(nome)}`);
       document.getElementById('link-proprietario').innerHTML = link;
       document.getElementById('modal-link').classList.remove('hidden');
       mostrarToast("Estabelecimento criado!", 'success');
-    } else { await updateDoc(doc(db, "estabelecimentos", id), dados); mostrarToast("Atualizado!", 'success'); }
+    } else { await updateDoc(doc(db, "estabelecimentos", id), dados); await registrarSlug(slug, id, nome, slugAntigo); mostrarToast("Atualizado! Link: " + linkCurto(slug), 'success'); }
     fecharModalEstabelecimento();
   } catch(e) { mostrarToast("Erro: " + e.message, 'error'); }
+}
+async function registrarSlug(slug, estId, nome, slugAntigo) {
+  try {
+    await setDoc(doc(db, "slugs", slug), { estabelecimento_id: estId, nome, updated_at: new Date().getTime() });
+    if(slugAntigo && slugAntigo !== slug) await deleteDoc(doc(db, "slugs", slugAntigo)).catch(() => {});
+  } catch(e) { mostrarToast("Loja salva, mas o link curto precisa da regra do Firebase publicada. Salve de novo depois.", 'error'); }
 }
 function fecharModalLink() { document.getElementById('modal-link').classList.add('hidden'); }
 function copiarLinkProprietario() { const link = document.getElementById('link-proprietario').innerText; navigator.clipboard.writeText(link); mostrarToast("Link copiado!", 'success'); fecharModalLink(); }
@@ -106,6 +121,8 @@ async function excluirEstabelecimento(id) {
             const snap = await getDocs(collection(db, `${prefixo}_${id}`));
             for (const d of snap.docs) await deleteDoc(d.ref);
         }
+        const estExcluido = estabelecimentos.find(e => e.id === id);
+        if(estExcluido?.slug) await deleteDoc(doc(db, "slugs", estExcluido.slug)).catch(() => {});
         await deleteDoc(doc(db, "configuracoes_estabelecimento", id)).catch(() => {});
         await deleteDoc(doc(db, "estabelecimentos", id));
         mostrarToast("Loja e cardápio excluídos!", 'success');
