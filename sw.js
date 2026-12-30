@@ -1,4 +1,4 @@
-const CACHE = 'xmenu-v72';
+const CACHE = 'xmenu-v93';
 const ARQUIVOS = ['./', 'index.html', 'admin.html', 'cliente.html', 'motoboy.html',
   'css/super-admin.css', 'css/admin.css', 'css/cliente.css',
   'js/firebase-config.js', 'js/super-admin.js', 'js/admin.js', 'js/cliente.js', 'js/motoboy.js', 'js/pwa.js',
