@@ -1318,8 +1318,7 @@ function abrirMontadorChurrasco() {
     window.montagemAtual={total, tamanho:'', sabor:nome, borda:'', adicionais:ads.map(cb=>cb.value)};
   };
   document.querySelectorAll('.espeto-mais').forEach(b=>b.onclick=()=>{const n=b.dataset.nome;qtdPorEspeto[n]=Math.min(50,(qtdPorEspeto[n]||1)+1);document.querySelector(`.espeto-qtd-item[data-nome="${n}"]`).innerText=qtdPorEspeto[n];const cb=document.querySelector(`.churrasco-espeto[value="${n}"]`);if(cb)cb.checked=true;atualizar();});
-  document.querySelectorAll('.espeto-menos').forEach(b=>b.onclick=()=>{const n=b.dataset.nome;qtdPorEspeto[n]=Math.max(1,(qtdPorEspeto[n]||1)-1);document.querySelector(`.espeto-qtd-item[data-nome="${n}"]`).innerText=qtdPorEspeto[n];atualizar();});document.getElementById('espeto-qtd').innerText=qtdEspeto;atualizar();};
-  document.getElementById('modo-prato').onclick=modoPrato;
+  document.querySelectorAll('.espeto-menos').forEach(b=>b.onclick=()=>{const n=b.dataset.nome;qtdPorEspeto[n]=Math.max(1,(qtdPorEspeto[n]||1)-1);document.querySelector(`.espeto-qtd-item[data-nome="${n}"]`).innerText=qtdPorEspeto[n];atualizar();});  document.getElementById('modo-prato').onclick=modoPrato;
   document.getElementById('modo-espeto').onclick=modoEspeto;
   document.getElementById('espeto-sim').onclick=()=>{querEspeto=true;marcar('espeto-sim',true);marcar('espeto-nao',false);document.getElementById('secao-espetinho').classList.remove('hidden');atualizar();};
   document.getElementById('espeto-nao').onclick=()=>{querEspeto=false;marcar('espeto-nao',true);marcar('espeto-sim',false);document.getElementById('secao-espetinho').classList.add('hidden');atualizar();};
