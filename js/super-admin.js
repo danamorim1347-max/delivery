@@ -9,7 +9,7 @@ let estabelecimentos = [], planos = [], filtroAtual = 'todos', estabelecimentosL
 async function init() {
   document.getElementById('initial-loading').style.display = 'none';
 
-  onAuthStateChanged(auth, async (user) => {
+  onAuthStateChanged(auth, async (user) => { try {
     if (user) {
       if (await verificarSuperAdmin(user.email)) {
         document.getElementById('view-login').classList.add('hidden');
@@ -21,7 +21,7 @@ async function init() {
     } else {
       document.getElementById('view-login').classList.remove('hidden');
       document.getElementById('view-super-admin').classList.add('hidden');
-    }
+    } } catch(e) { console.error(e); document.getElementById('view-login').classList.remove('hidden'); }
   });
 }
 

@@ -180,15 +180,17 @@ async function aplicarStatusLoja(novoStatus) { try { const configRef = doc(db, "
 async function init() {
     console.log("Iniciando...");
     document.getElementById('initial-loading').style.display = 'none';
-    if (!estIdUrl) { alert("Link inválido!"); window.location.href = window.location.pathname; return; }
+    // Segurança: nunca ficar preso no "Carregando painel..."
+    setTimeout(() => { const c = document.getElementById('carregando-admin'); if (c) { c.remove(); if (document.getElementById('view-admin').classList.contains('hidden') && document.getElementById('view-register').classList.contains('hidden')) document.getElementById('view-login').classList.remove('hidden'); } }, 6000);
+    if (!estIdUrl) { document.getElementById('carregando-admin')?.remove(); document.body.innerHTML = '<div class="flex items-center justify-center min-h-screen p-4 bg-gray-900 text-white"><div class="text-center"><div class="text-5xl mb-4">🔗</div><h1 class="text-xl font-bold">Abra pelo link da sua loja</h1><p class="text-gray-300 mt-2">Este painel precisa do link completo do estabelecimento.</p><a href="index.html" class="inline-block mt-5 bg-red-600 text-white px-6 py-3 rounded-xl font-semibold">Ir para o Super Admin</a></div></div>'; return; }
     estabelecimentoId = estIdUrl;
     if (nomeEstabelecimento) document.getElementById('login-nome').innerHTML = decodeURIComponent(nomeEstabelecimento);
     document.getElementById('login-estabelecimento-id').value = estabelecimentoId;
     document.getElementById('register-estabelecimento-id').value = estabelecimentoId;
     
-    const estRef = doc(db, "estabelecimentos", estabelecimentoId);
-    const estSnap = await getDoc(estRef);
-    if (estSnap.exists()) {
+    let estSnap = null;
+    try { estSnap = await Promise.race([getDoc(doc(db, "estabelecimentos", estabelecimentoId)), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]); } catch(e) { console.warn('Loja não carregou de primeira:', e); }
+    if (estSnap && estSnap.exists()) {
         estabelecimento = { id: estSnap.id, ...estSnap.data() };
         if (nomeEstabelecimento) document.getElementById('register-nome-estabelecimento').innerHTML = decodeURIComponent(nomeEstabelecimento);
         else document.getElementById('register-nome-estabelecimento').innerHTML = estabelecimento.nome;
@@ -215,8 +217,7 @@ async function init() {
     }
     
     await Promise.race([authPronto, new Promise(r => setTimeout(r, 2000))]);
-    setTimeout(() => { const c = document.getElementById('carregando-admin'); if (c) { c.remove(); if (document.getElementById('view-admin').classList.contains('hidden') && document.getElementById('view-register').classList.contains('hidden')) document.getElementById('view-login').classList.remove('hidden'); } }, 6000);
-    onAuthStateChanged(auth, async (user) => {
+    onAuthStateChanged(auth, async (user) => { try {
         if (user) {
             const estRef2 = doc(db, "estabelecimentos", estabelecimentoId);
             const estSnap2 = await getDoc(estRef2);
@@ -224,10 +225,11 @@ async function init() {
             const vencida = dadosEst.data_vencimento && new Date(dadosEst.data_vencimento + 'T23:59:59') < new Date();
             if (estSnap2.exists() && (dadosEst.admin_uid === user.uid || dadosEst.admin_email === user.email || dadosEst.proprietario_email === user.email) && dadosEst.status === 'ativo' && !vencida) {
                 adminUser = user;
-                await carregarDadosAdmin();
                 document.getElementById('view-register').classList.add('hidden');
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('view-admin').classList.remove('hidden');
+                document.getElementById('carregando-admin')?.remove();
+                try { await carregarDadosAdmin(); } catch(e) { console.error(e); mostrarToast('Alguns dados não carregaram. Recarregue a página.', 'error'); }
             } else if (estSnap2.exists() && (dadosEst.status === 'bloqueado' || vencida)) { mostrarToast(vencida ? 'Plano vencido! Renove para continuar.' : 'Estabelecimento bloqueado!', 'error'); await signOut(auth); document.getElementById('view-login').classList.remove('hidden'); }
             else if (!dadosEst.admin_uid) { document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.remove('hidden'); }
             else document.getElementById('view-login').classList.remove('hidden');
@@ -237,6 +239,7 @@ async function init() {
         } else {
             document.getElementById('view-login').classList.remove('hidden');
         }
+        } catch(e) { console.error(e); document.getElementById('view-login').classList.remove('hidden'); }
         document.getElementById('carregando-admin')?.remove();
     });
 }
@@ -546,19 +549,41 @@ function enviarWhatsAppCliente(id) {
     const pedido = pedidos.find(p => p.id === id); if (!pedido || !pedido.cliente_whatsapp) return;
     const link = urlDoSistema(`cliente.html?est=${estabelecimentoId}&pedido=${id}`);
     const nome = (pedido.cliente_nome || '').split(' ')[0];
+    const ola = `Olá${nome ? ', ' + nome : ''}!`;
     const loja = estabelecimento?.nome || 'nossa loja';
     const itens = (pedido.itens || []).map(i => `• ${i.quantidade || 1}x ${i.nome}`).join('\n');
     const total = (pedido.total || 0).toFixed(2).replace('.', ',');
+    const modo = pedido.modo_consumo || 'delivery';
+    const cab = `🧾 *Pedido #${id.slice(-6)}*\n${itens}\n💰 Total: *R$ ${total}*${pedido.pagamento ? ` (${pedido.pagamento})` : ''}`;
     const msgs = {
-        'Novo': `Olá${nome ? ', ' + nome : ''}! 👋\n\nRecebemos seu pedido aqui na *${loja}* e já estamos cuidando de tudo.\n\n🧾 *Pedido #${id.slice(-6)}*\n${itens}\n💰 Total: *R$ ${total}*\n\nAcompanhe em tempo real: ${link}\n\nObrigado pela preferência! ❤️`,
-        'Preparando': `Olá${nome ? ', ' + nome : ''}! 👨‍🍳\n\nSeu pedido já está sendo preparado com todo carinho aqui na *${loja}*.\n\n🧾 *Pedido #${id.slice(-6)}*\n${itens}\n\nAcompanhe: ${link}`,
-        'Pronto': pedido.modo_consumo === 'retirada' || pedido.modo_consumo === 'local'
-            ? `Olá${nome ? ', ' + nome : ''}! 🎉\n\nSeu pedido está *pronto* aqui na *${loja}*, pode vir buscar!\n\n🧾 *Pedido #${id.slice(-6)}*\n${itens}\n💰 Total: *R$ ${total}*${pedido.pagamento ? ` (${pedido.pagamento})` : ''}\n\nTe esperamos! ❤️`
-            : `Olá${nome ? ', ' + nome : ''}! 🎉\n\nSeu pedido ficou *pronto* e já está saindo para entrega! 🛵\n\n🧾 *Pedido #${id.slice(-6)}*\n${itens}\n💰 Total: *R$ ${total}*${pedido.pagamento ? ` (${pedido.pagamento})` : ''}\n\nAcompanhe a entrega: ${link}\n\nBom apetite! 😋`,
-        'Entregue': `Olá${nome ? ', ' + nome : ''}! ✅\n\nSeu pedido foi entregue. Esperamos que tenha gostado!\n\nA *${loja}* agradece a preferência. Volte sempre! ❤️`,
-        'Cancelado': `Olá${nome ? ', ' + nome : ''}.\n\nSeu pedido #${id.slice(-6)} na *${loja}* foi cancelado. Qualquer dúvida, é só chamar por aqui.`
+        'Novo': {
+            delivery: `${ola} 👋\n\nRecebemos seu pedido aqui na *${loja}* e já estamos cuidando de tudo.\n\n${cab}\n\nAcompanhe em tempo real: ${link}\n\nObrigado pela preferência! ❤️`,
+            retirada: `${ola} 👋\n\nRecebemos seu pedido para *retirada* aqui na *${loja}*. Avisamos assim que estiver pronto pra você buscar.\n\n${cab}\n\nAcompanhe: ${link}\n\nObrigado pela preferência! ❤️`,
+            local: `${ola} 👋\n\nRecebemos seu pedido aqui na *${loja}*. Já vamos preparar pra você comer aqui com a gente.\n\n${cab}\n\nObrigado pela preferência! ❤️`
+        },
+        'Preparando': {
+            delivery: `${ola} 👨‍🍳\n\nSeu pedido já está sendo preparado com todo carinho aqui na *${loja}*.\n\n${cab}\n\nAcompanhe: ${link}`,
+            retirada: `${ola} 👨‍🍳\n\nSeu pedido já está sendo preparado aqui na *${loja}*. Avisamos quando estiver pronto pra retirada.\n\n${cab}\n\nAcompanhe: ${link}`,
+            local: `${ola} 👨‍🍳\n\nSeu pedido já está sendo preparado aqui na *${loja}*. Já já fica pronto pra servir.\n\n${cab}`
+        },
+        'Pronto': {
+            delivery: `${ola} 🎉\n\nSeu pedido ficou *pronto* e já está saindo para entrega! 🛵\n\n${cab}\n\nAcompanhe a entrega: ${link}\n\nBom apetite! 😋`,
+            retirada: `${ola} 🎉\n\nSeu pedido está *pronto* aqui na *${loja}*, pode vir buscar!\n\n${cab}\n\nTe esperamos! ❤️`,
+            local: `${ola} 🎉\n\nSeu pedido está *pronto* aqui na *${loja}*, pronto pra servir. Pode vir pra mesa/balcão!\n\n${cab}\n\nBom apetite! 😋`
+        },
+        'Entregue': {
+            delivery: `${ola} ✅\n\nSeu pedido foi entregue. Esperamos que tenha gostado!\n\nA *${loja}* agradece a preferência. Volte sempre! ❤️`,
+            retirada: `${ola} ✅\n\nObrigado por retirar seu pedido aqui na *${loja}*! Esperamos que tenha gostado. Volte sempre! ❤️`,
+            local: `${ola} ✅\n\nObrigado por comer aqui na *${loja}*! Esperamos que tenha gostado. Volte sempre! ❤️`
+        },
+        'Cancelado': {
+            delivery: `${ola}\n\nSeu pedido #${id.slice(-6)} na *${loja}* foi cancelado. Qualquer dúvida, é só chamar por aqui.`,
+            retirada: `${ola}\n\nSeu pedido #${id.slice(-6)} na *${loja}* foi cancelado. Qualquer dúvida, é só chamar por aqui.`,
+            local: `${ola}\n\nSeu pedido #${id.slice(-6)} na *${loja}* foi cancelado. Qualquer dúvida, é só chamar por aqui.`
+        }
     };
-    const msg = msgs[pedido.status] || msgs['Novo'];
+    const porStatus = msgs[pedido.status] || msgs['Novo'];
+    const msg = porStatus[modo] || porStatus.delivery;
     window.open(`https://api.whatsapp.com/send?phone=55${pedido.cliente_whatsapp.replace(/\D/g, '')}&text=${encodeURIComponent(msg)}`, '_blank');
 }
 
