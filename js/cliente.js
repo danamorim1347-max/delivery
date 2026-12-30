@@ -1310,11 +1310,12 @@ function abrirMontadorChurrasco() {
     const arroz=document.querySelector('.churrasco-arroz:checked');
     let total=soEspeto?0:parseFloat(prato?.dataset.preco||0)+parseFloat(arroz?.dataset.preco||0);
     const espetos=querEspeto?[...document.querySelectorAll('.churrasco-espeto:checked')]:[];
-    espetos.forEach(cb=>total+=parseFloat(cb.dataset.preco||0)*(qtdPorEspeto[cb.value]||1));
+    if(variado && espetos.length){ const qtdMisto=Math.max(...espetos.map(cb=>qtdPorEspeto[cb.value]||1)); total+=espetos.reduce((s,cb)=>s+parseFloat(cb.dataset.preco||0)/espetos.length,0)*qtdMisto; }
+    else espetos.forEach(cb=>total+=parseFloat(cb.dataset.preco||0)*(qtdPorEspeto[cb.value]||1));
     const ads=[...document.querySelectorAll('.montador-adicional:checked')];
     ads.forEach(cb=>total+=parseFloat(cb.dataset.preco||0));
     document.getElementById('montador-preco').innerHTML=`R$ ${total.toFixed(2).replace('.',',')}`;
-    const nome=soEspeto?`Espetinho ${variado?'variado (misto)':'de'} ${espetos.map(e=>`${qtdPorEspeto[e.value]||1}x ${e.value}`).join(' + ')||'a escolher'}`:`${prato?.value||'Prato'} • ${arroz?.value||''}${querEspeto&&espetos.length?` • espetinho ${variado?'variado (misto)':'de'} ${espetos.map(e=>`${qtdPorEspeto[e.value]||1}x ${e.value}`).join(' + ')}`:''}`;
+    const nome=soEspeto?`${variado?`${espetos.length?Math.max(...espetos.map(e=>qtdPorEspeto[e.value]||1)):1} Espetinho Variado (${espetos.map(e=>'Metade '+e.value).join(', ')||'a escolher'})`:`Espetinho de ${espetos.map(e=>`${qtdPorEspeto[e.value]||1}x ${e.value}`).join(' + ')||'a escolher'}`}`:`${prato?.value||'Prato'} • ${arroz?.value||''}${querEspeto&&espetos.length?` • ${variado?`${Math.max(...espetos.map(e=>qtdPorEspeto[e.value]||1))} Espetinho Variado (${espetos.map(e=>'Metade '+e.value).join(', ')})`:`espetinho de ${espetos.map(e=>`${qtdPorEspeto[e.value]||1}x ${e.value}`).join(' + ')}`}`:''}`;
     window.montagemAtual={total, tamanho:'', sabor:nome, borda:'', adicionais:ads.map(cb=>cb.value)};
   };
   document.querySelectorAll('.espeto-mais').forEach(b=>b.onclick=()=>{const n=b.dataset.nome;qtdPorEspeto[n]=Math.min(50,(qtdPorEspeto[n]||1)+1);document.querySelector(`.espeto-qtd-item[data-nome="${n}"]`).innerText=qtdPorEspeto[n];const cb=document.querySelector(`.churrasco-espeto[value="${n}"]`);if(cb)cb.checked=true;atualizar();});
